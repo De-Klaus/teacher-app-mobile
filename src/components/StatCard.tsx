@@ -1,7 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '../constants/colors';
 import { GlassCard } from './GlassCard';
 
@@ -9,21 +8,16 @@ interface StatCardProps {
   title: string;
   value: string | number;
   icon: keyof typeof Ionicons.glyphMap;
-  gradientColors: string[];
+  color: string;
 }
 
-export const StatCard: React.FC<StatCardProps> = ({ title, value, icon, gradientColors }) => {
+export const StatCard: React.FC<StatCardProps> = ({ title, value, icon, color }) => {
   return (
     <GlassCard style={styles.container}>
       <View style={styles.content}>
-        <LinearGradient
-          colors={gradientColors}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.iconContainer}
-        >
-          <Ionicons name={icon} size={24} color={Colors.textPrimary} />
-        </LinearGradient>
+        <View style={[styles.iconContainer, { backgroundColor: color + '33' }]}>
+          <Ionicons name={icon} size={24} color={color} />
+        </View>
         <Text style={styles.value}>{value}</Text>
         <Text style={styles.title}>{title}</Text>
       </View>
@@ -33,7 +27,8 @@ export const StatCard: React.FC<StatCardProps> = ({ title, value, icon, gradient
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    width: '48%',
+    margin: 8,
   },
   content: {
     alignItems: 'center',

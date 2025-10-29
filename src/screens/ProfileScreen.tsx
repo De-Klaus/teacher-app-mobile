@@ -1,12 +1,16 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Colors } from '../constants/colors';
+import { FuturisticBackground } from '../components/FuturisticBackground';
 
 export const ProfileScreen = () => {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Профиль</Text>
-      <Text style={styles.subtitle}>Экран работает ✅</Text>
+      <FuturisticBackground />
+      <View style={styles.content}>
+        <Text style={styles.title}>Профиль</Text>
+        <Text style={styles.subtitle}>Экран работает ✅</Text>
+      </View>
     </View>
   );
 };
@@ -14,7 +18,9 @@ export const ProfileScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.bgDark1,
+  },
+  content: {
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
