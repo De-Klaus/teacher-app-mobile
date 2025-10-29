@@ -65,7 +65,7 @@ export const FuturisticBackground: React.FC = () => {
     <View style={styles.container}>
       {/* Основной градиент */}
       <LinearGradient
-        colors={['#0f1021', '#1a1c3c', '#0b1026']}
+        colors={Colors.gradients.background}
         locations={[0, 0.4, 1]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
@@ -159,3 +159,4 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
 });
+

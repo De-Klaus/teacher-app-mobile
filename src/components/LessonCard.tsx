@@ -2,7 +2,6 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { format } from 'date-fns';
 import { Lesson } from '../types';
 import { Colors } from '../constants/colors';
 import { GlassCard } from './GlassCard';
@@ -45,6 +44,10 @@ const getStatusText = (status: Lesson['status']) => {
 export const LessonCard: React.FC<LessonCardProps> = ({ lesson, onPress }) => {
   const scheduledDate = new Date(lesson.scheduledAt);
   const statusColor = getStatusColor(lesson.status);
+  
+  const formatTime = (date: Date) => {
+    return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  };
 
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.8} style={styles.touchable}>
@@ -63,9 +66,7 @@ export const LessonCard: React.FC<LessonCardProps> = ({ lesson, onPress }) => {
             <View style={styles.headerLeft}>
               <View style={styles.timeContainer}>
                 <Ionicons name="time" size={18} color={Colors.primaryIndigo} />
-                <Text style={styles.time}>
-                  {format(scheduledDate, 'HH:mm')}
-                </Text>
+                <Text style={styles.time}>{formatTime(scheduledDate)}</Text>
               </View>
               <View style={[styles.statusBadge, { backgroundColor: statusColor + '33' }]}>
                 <Text style={[styles.statusText, { color: statusColor }]}>
@@ -87,7 +88,7 @@ export const LessonCard: React.FC<LessonCardProps> = ({ lesson, onPress }) => {
           )}
 
           {/* Ученик */}
-          {lesson.student && lesson.student.firstName && lesson.student.lastName && (
+          {lesson.studentName && (
             <View style={styles.student}>
               <LinearGradient
                 colors={Colors.gradients.primary}
@@ -96,17 +97,13 @@ export const LessonCard: React.FC<LessonCardProps> = ({ lesson, onPress }) => {
                 style={styles.avatar}
               >
                 <Text style={styles.avatarText}>
-                  {lesson.student.firstName.charAt(0)}{lesson.student.lastName.charAt(0)}
+                  {lesson.studentName.split(' ').map(n => n[0]).join('')}
                 </Text>
               </LinearGradient>
               <View style={styles.studentInfo}>
-                <Text style={styles.studentName}>
-                  {lesson.student.firstName} {lesson.student.lastName}
-                </Text>
-                {lesson.student.grade && (
-                  <Text style={styles.studentGrade}>
-                    {lesson.student.grade} класс
-                  </Text>
+                <Text style={styles.studentName}>{lesson.studentName}</Text>
+                {lesson.student?.grade && (
+                  <Text style={styles.studentGrade}>{lesson.student.grade} класс</Text>
                 )}
               </View>
             </View>
@@ -248,3 +245,4 @@ const styles = StyleSheet.create({
     color: Colors.secondaryGreen,
   },
 });
+

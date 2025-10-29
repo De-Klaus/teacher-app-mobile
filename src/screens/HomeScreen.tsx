@@ -7,8 +7,7 @@ import { FuturisticBackground } from '../components/FuturisticBackground';
 import { GlassCard } from '../components/GlassCard';
 import { StatCard } from '../components/StatCard';
 import { LessonCard } from '../components/LessonCard';
-import { NeonButton } from '../components/NeonButton';
-import { mockLessons, mockStats, getTodayLessons } from '../utils/mockData';
+import { mockStats, getTodayLessons, mockTeacher } from '../utils/mockData';
 
 export const HomeScreen = () => {
   const currentDate = new Date();
@@ -28,7 +27,7 @@ export const HomeScreen = () => {
         <View style={styles.header}>
           <View style={styles.headerText}>
             <Text style={styles.greeting}>{greeting}! 👋</Text>
-            <Text style={styles.title}>Александр Иванов</Text>
+            <Text style={styles.title}>{mockTeacher.firstName} {mockTeacher.lastName}</Text>
             <Text style={styles.subtitle}>
               {currentDate.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}
             </Text>
@@ -39,11 +38,13 @@ export const HomeScreen = () => {
             end={{ x: 1, y: 1 }}
             style={styles.avatar}
           >
-            <Text style={styles.avatarText}>АИ</Text>
+            <Text style={styles.avatarText}>
+              {mockTeacher.firstName[0]}{mockTeacher.lastName[0]}
+            </Text>
           </LinearGradient>
         </View>
 
-        {/* Статистика с красивым заголовком */}
+        {/* Статистика */}
         <View style={styles.statsSection}>
           <View style={styles.sectionHeader}>
             <View>
@@ -113,7 +114,7 @@ export const HomeScreen = () => {
                     <Ionicons name="book" size={28} color={Colors.textPrimary} />
                   </View>
                   <View style={styles.nextLessonInfo}>
-                    <Text style={styles.nextLessonSubject}>{todayLessons[0].subject}</Text>
+                    <Text style={styles.nextLessonSubject}>{todayLessons[0].topic}</Text>
                     <Text style={styles.nextLessonStudent}>{todayLessons[0].studentName}</Text>
                   </View>
                 </View>
@@ -127,24 +128,20 @@ export const HomeScreen = () => {
                   </View>
                   <View style={styles.nextLessonDetail}>
                     <Ionicons name="hourglass" size={18} color={Colors.textSecondary} />
-                    <Text style={styles.nextLessonDetailText}>{todayLessons[0].duration} мин</Text>
+                    <Text style={styles.nextLessonDetailText}>{todayLessons[0].durationMinutes} мин</Text>
                   </View>
                 </View>
 
-                <View style={styles.startLessonButtonContainer}>
-                  <NeonButton
-                    title="Начать урок"
-                    onPress={() => console.log('Начать урок')}
-                    icon="play"
-                    size="large"
-                  />
-                </View>
+                <TouchableOpacity style={styles.startLessonButton}>
+                  <Text style={styles.startLessonButtonText}>Начать урок</Text>
+                  <Ionicons name="play" size={20} color={Colors.textPrimary} />
+                </TouchableOpacity>
               </LinearGradient>
             </GlassCard>
           </View>
         )}
 
-        {/* Остальные уроки */}
+        {/* Ближайшие уроки */}
         {todayLessons.length > 1 && (
           <View style={styles.upcomingSection}>
             <View style={styles.sectionHeader}>
@@ -332,8 +329,19 @@ const styles = StyleSheet.create({
     fontWeight: '600' as any,
     color: Colors.textSecondary,
   },
-  startLessonButtonContainer: {
-    marginTop: 4,
+  startLessonButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.textPrimary + '20',
+    paddingVertical: 14,
+    borderRadius: 12,
+    gap: 8,
+  },
+  startLessonButtonText: {
+    fontSize: 16,
+    fontWeight: '600' as any,
+    color: Colors.textPrimary,
   },
 
   // Ближайшие уроки
@@ -345,3 +353,4 @@ const styles = StyleSheet.create({
     height: 20,
   },
 });
+

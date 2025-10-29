@@ -1,68 +1,79 @@
-// Типы данных для приложения учителя
+// 📋 ТИПЫ ДАННЫХ - Teacher App
 
+// Пользователь
 export interface User {
   id: string;
   email: string;
   role: 'TEACHER' | 'STUDENT';
-  firstName?: string;
-  lastName?: string;
+  firstName: string;
+  lastName: string;
 }
 
+// Учитель
 export interface Teacher {
   id: string;
-  teacherId?: number;
+  teacherId: number;
   userId: string;
   firstName: string;
   lastName: string;
   middleName?: string;
-  phoneNumber?: string;
-  city?: string;
+  phoneNumber: string;
+  city: string;
   timeZone?: string;
   specialization?: string;
   email?: string;
 }
 
+// Ученик
 export interface Student {
   id: string;
-  studentId?: number;
-  userId?: string;
+  studentId: number;
+  userId: string;
   firstName: string;
   lastName: string;
   middleName?: string;
-  birthDate?: string;
-  phoneNumber?: string;
-  city?: string;
-  timeZone?: string;
-  grade?: number;
-  school?: string;
+  birthDate: string;
+  phoneNumber: string;
+  city: string;
+  timeZone: string;
+  grade: number;
+  school: string;
   status: 'ACTIVE' | 'INACTIVE';
-  avatar?: string;
 }
 
+// Урок
 export interface Lesson {
   id: string;
-  lessonId?: number;
-  scheduledAt: string; // ISO 8601
-  durationMinutes?: number;
-  duration?: number; // Alias для durationMinutes
-  price?: number;
+  lessonId: number;
+  scheduledAt: string;
+  durationMinutes: number;
+  duration?: number; // alias
+  price: number;
   status: 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
-  topic?: string;
-  subject?: string; // Предмет
+  topic: string;
+  subject?: string; // alias
   studentId: string;
-  studentName?: string; // Имя студента для быстрого доступа
   teacherId: string;
   homework?: string | null;
   feedback?: string | null;
   student?: Student;
+  studentName?: string;
 }
 
+// Статус урока
 export interface LessonStatus {
   id: string;
   name: string;
   color?: string;
 }
 
+// Часовой пояс
+export interface TimeZone {
+  id: string;
+  name: string;
+}
+
+// Статистика дашборда
 export interface DashboardStats {
   totalLessons: number;
   completedLessons: number;
@@ -77,23 +88,14 @@ export interface DashboardStats {
   thisMonthEarnings?: number;
 }
 
-export interface StudentClaimToken {
-  token: string;
-  expiresAt: string;
-  registrationUrl: string;
-}
-
-export interface TimeZone {
-  id: string;
-  name: string;
-}
-
+// Ответ аутентификации
 export interface AuthResponse {
   token: string;
   refreshToken: string;
   user: User;
 }
 
+// Пагинированный ответ
 export interface PaginatedResponse<T> {
   content: T[];
   totalElements: number;
@@ -101,3 +103,11 @@ export interface PaginatedResponse<T> {
   size: number;
   number: number;
 }
+
+// Токен для регистрации ученика
+export interface StudentClaimToken {
+  token: string;
+  expiresAt: string;
+  registrationUrl: string;
+}
+

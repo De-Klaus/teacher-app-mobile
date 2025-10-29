@@ -6,7 +6,6 @@ import { Colors } from '../constants/colors';
 import { FuturisticBackground } from '../components/FuturisticBackground';
 import { GlassCard } from '../components/GlassCard';
 import { StudentCard } from '../components/StudentCard';
-import { NeonButton } from '../components/NeonButton';
 import { mockStudents } from '../utils/mockData';
 
 export const StudentsScreen = () => {
@@ -19,13 +18,18 @@ export const StudentsScreen = () => {
       .toLowerCase()
       .includes(searchQuery.toLowerCase());
     
-    return matchesSearch;
+    const matchesFilter = 
+      filterType === 'all' ? true :
+      filterType === 'active' ? student.status === 'ACTIVE' :
+      student.status === 'INACTIVE';
+    
+    return matchesSearch && matchesFilter;
   });
 
   // Статистика
   const stats = {
     total: (mockStudents || []).length,
-    active: (mockStudents || []).filter(s => s.status === 'active').length,
+    active: (mockStudents || []).filter(s => s.status === 'ACTIVE').length,
     thisMonth: 8,
   };
 
@@ -326,3 +330,4 @@ const styles = StyleSheet.create({
     height: 20,
   },
 });
+

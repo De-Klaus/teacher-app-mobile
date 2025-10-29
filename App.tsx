@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, StatusBar } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { HomeScreen } from './src/screens/HomeScreen';
-import { CalendarScreen } from './src/screens/CalendarScreen';
 import { StudentsScreen } from './src/screens/StudentsScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { Colors } from './src/constants/colors';
@@ -14,8 +13,6 @@ export default function App() {
     switch (activeTab) {
       case 'home':
         return <HomeScreen />;
-      case 'calendar':
-        return <CalendarScreen />;
       case 'students':
         return <StudentsScreen />;
       case 'profile':
@@ -27,6 +24,8 @@ export default function App() {
 
   return (
     <View style={styles.container}>
+      <StatusBar barStyle="light-content" />
+      
       {/* Экран */}
       <View style={styles.screen}>{renderScreen()}</View>
 
@@ -35,9 +34,10 @@ export default function App() {
         <TouchableOpacity
           style={styles.tab}
           onPress={() => setActiveTab('home')}
+          activeOpacity={0.7}
         >
           <Ionicons
-            name="home"
+            name={activeTab === 'home' ? 'home' : 'home-outline'}
             size={24}
             color={activeTab === 'home' ? Colors.primaryIndigo : Colors.textSecondary}
           />
@@ -53,29 +53,11 @@ export default function App() {
 
         <TouchableOpacity
           style={styles.tab}
-          onPress={() => setActiveTab('calendar')}
-        >
-          <Ionicons
-            name="calendar"
-            size={24}
-            color={activeTab === 'calendar' ? Colors.primaryIndigo : Colors.textSecondary}
-          />
-          <Text
-            style={[
-              styles.tabLabel,
-              activeTab === 'calendar' && styles.tabLabelActive,
-            ]}
-          >
-            Календарь
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.tab}
           onPress={() => setActiveTab('students')}
+          activeOpacity={0.7}
         >
           <Ionicons
-            name="people"
+            name={activeTab === 'students' ? 'people' : 'people-outline'}
             size={24}
             color={activeTab === 'students' ? Colors.primaryIndigo : Colors.textSecondary}
           />
@@ -92,9 +74,10 @@ export default function App() {
         <TouchableOpacity
           style={styles.tab}
           onPress={() => setActiveTab('profile')}
+          activeOpacity={0.7}
         >
           <Ionicons
-            name="person"
+            name={activeTab === 'profile' ? 'person' : 'person-outline'}
             size={24}
             color={activeTab === 'profile' ? Colors.primaryIndigo : Colors.textSecondary}
           />
@@ -128,6 +111,11 @@ const styles = StyleSheet.create({
     paddingBottom: 34,
     paddingTop: 8,
     height: 90,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 10,
   },
   tab: {
     flex: 1,

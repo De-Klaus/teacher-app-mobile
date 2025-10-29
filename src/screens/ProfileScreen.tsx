@@ -5,20 +5,15 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '../constants/colors';
 import { FuturisticBackground } from '../components/FuturisticBackground';
 import { GlassCard } from '../components/GlassCard';
+import { mockTeacher, mockStats } from '../utils/mockData';
 
 export const ProfileScreen = () => {
-  const teacher = {
-    firstName: 'Александр',
-    lastName: 'Иванов',
-    email: 'alex.ivanov@example.com',
-    phone: '+7 (999) 123-45-67',
-    specialization: 'Математика и Физика',
-  };
+  const teacher = mockTeacher;
 
   const stats = [
-    { label: 'Уроков проведено', value: '245', icon: 'checkmark-circle' },
-    { label: 'Активных студентов', value: '24', icon: 'people' },
-    { label: 'Часов обучения', value: '180', icon: 'time' },
+    { label: 'Уроков проведено', value: mockStats.completedLessons.toString(), icon: 'checkmark-circle' },
+    { label: 'Активных студентов', value: mockStats.activeStudents.toString(), icon: 'people' },
+    { label: 'Часов обучения', value: Math.floor(mockStats.completedLessons * 1.2).toString(), icon: 'time' },
     { label: 'Рейтинг', value: '4.9', icon: 'star' },
   ];
 
@@ -27,7 +22,6 @@ export const ProfileScreen = () => {
     { icon: 'notifications', label: 'Уведомления', color: Colors.accentPurple },
     { icon: 'card', label: 'Оплата', color: Colors.secondaryGreen },
     { icon: 'help-circle', label: 'Помощь', color: Colors.accentBlue },
-    { icon: 'log-out', label: 'Выход', color: Colors.statusCancelled },
   ];
 
   return (
@@ -100,67 +94,86 @@ export const ProfileScreen = () => {
               </View>
               <View style={styles.contactInfo}>
                 <Text style={styles.contactLabel}>Телефон</Text>
-                <Text style={styles.contactText}>{teacher.phone}</Text>
+                <Text style={styles.contactText}>{teacher.phoneNumber}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={Colors.textSecondary} />
+            </View>
+          </GlassCard>
+          <GlassCard style={styles.contactCard}>
+            <View style={styles.contactRow}>
+              <View style={styles.contactIcon}>
+                <Ionicons name="location" size={20} color={Colors.accentPurple} />
+              </View>
+              <View style={styles.contactInfo}>
+                <Text style={styles.contactLabel}>Город</Text>
+                <Text style={styles.contactText}>{teacher.city}</Text>
               </View>
               <Ionicons name="chevron-forward" size={20} color={Colors.textSecondary} />
             </View>
           </GlassCard>
         </View>
 
-        {/* Статистика */}
+        {/* Достижения */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Достижения</Text>
-          <View style={styles.statsGrid}>
+          <GlassCard style={styles.achievementsCard}>
             {stats.map((stat, index) => (
-              <GlassCard key={index} style={styles.statCard}>
-                <View style={styles.statHeader}>
-                  <Ionicons
-                    name={stat.icon as any}
-                    size={24}
-                    color={Colors.primaryIndigo}
-                  />
-                  <Text style={styles.statValue}>{stat.value}</Text>
+              <View key={index} style={styles.achievementRow}>
+                <View style={styles.achievementIcon}>
+                  <Ionicons name={stat.icon as any} size={20} color={Colors.primaryIndigo} />
                 </View>
-                <Text style={styles.statLabel}>{stat.label}</Text>
-                <View style={styles.progressBar}>
-                  <LinearGradient
-                    colors={Colors.gradients.primary}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={[styles.progressFill, { width: `${(Number(stat.value.replace('₽', '').replace(',', '')) / 300) * 100}%` }]}
-                  />
+                <View style={styles.achievementInfo}>
+                  <Text style={styles.achievementLabel}>{stat.label}</Text>
+                  <View style={styles.achievementProgress}>
+                    <View style={[styles.achievementBar, { width: '75%' }]} />
+                  </View>
                 </View>
-              </GlassCard>
+                <Text style={styles.achievementValue}>{stat.value}</Text>
+              </View>
             ))}
-          </View>
+          </GlassCard>
         </View>
 
-        {/* Меню */}
+        {/* Настройки */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Настройки</Text>
-          <View style={styles.menu}>
+          <GlassCard>
             {menuItems.map((item, index) => (
-              <TouchableOpacity key={index}>
-                <GlassCard style={styles.menuItem}>
-                  <View style={[styles.menuIcon, { backgroundColor: item.color + '33' }]}>
-                    <Ionicons name={item.icon as any} size={22} color={item.color} />
-                  </View>
-                  <Text style={styles.menuLabel}>{item.label}</Text>
-                  <Ionicons name="chevron-forward" size={20} color={Colors.textSecondary} />
-                </GlassCard>
+              <TouchableOpacity
+                key={index}
+                style={[
+                  styles.menuItem,
+                  index < menuItems.length - 1 && styles.menuItemBorder,
+                ]}
+                activeOpacity={0.7}
+              >
+                <View style={[styles.menuIcon, { backgroundColor: item.color + '20' }]}>
+                  <Ionicons name={item.icon as any} size={20} color={item.color} />
+                </View>
+                <Text style={styles.menuLabel}>{item.label}</Text>
+                <Ionicons name="chevron-forward" size={20} color={Colors.textSecondary} />
               </TouchableOpacity>
             ))}
-          </View>
+          </GlassCard>
         </View>
 
-        {/* Версия и выход */}
-        <View style={styles.footer}>
-          <TouchableOpacity style={styles.logoutButton}>
-            <Ionicons name="log-out-outline" size={20} color={Colors.statusCancelled} />
-            <Text style={styles.logoutButtonText}>Выйти из аккаунта</Text>
-          </TouchableOpacity>
-          <Text style={styles.version}>TeacherApp v1.0.0</Text>
-        </View>
+        {/* Выход */}
+        <TouchableOpacity style={styles.logoutButton}>
+          <LinearGradient
+            colors={[Colors.statusCancelled + '40', Colors.statusCancelled + '20']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.logoutGradient}
+          >
+            <Ionicons name="log-out" size={20} color={Colors.statusCancelled} />
+            <Text style={styles.logoutText}>Выйти из аккаунта</Text>
+          </LinearGradient>
+        </TouchableOpacity>
+
+        {/* Версия */}
+        <Text style={styles.version}>Версия 1.0.0</Text>
+
+        <View style={styles.bottomSpacer} />
       </ScrollView>
     </View>
   );
@@ -176,9 +189,8 @@ const styles = StyleSheet.create({
   content: {
     padding: 20,
     paddingTop: 60,
-    paddingBottom: 40,
   },
-  
+
   // Заголовок
   header: {
     flexDirection: 'row',
@@ -194,11 +206,7 @@ const styles = StyleSheet.create({
   editButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: Colors.primaryIndigo + '20',
-    borderRadius: 12,
+    gap: 4,
   },
   editButtonText: {
     fontSize: 14,
@@ -208,36 +216,33 @@ const styles = StyleSheet.create({
 
   // Профиль
   profileCard: {
-    overflow: 'hidden',
-    marginBottom: 24,
+    marginBottom: 32,
   },
   profileGradient: {
-    padding: 32,
     alignItems: 'center',
+    padding: 20,
   },
   avatar: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+    width: 80,
+    height: 80,
+    borderRadius: 40,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
-    borderWidth: 4,
-    borderColor: Colors.backgroundDark + '40',
   },
   avatarText: {
-    fontSize: 36,
+    fontSize: 32,
     fontWeight: '700' as any,
     color: Colors.textPrimary,
   },
   name: {
-    fontSize: 26,
+    fontSize: 24,
     fontWeight: '700' as any,
     color: Colors.textPrimary,
     marginBottom: 4,
   },
   specialization: {
-    fontSize: 16,
+    fontSize: 14,
     color: Colors.textSecondary,
     marginBottom: 12,
   },
@@ -245,13 +250,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: Colors.secondaryGreen + '20',
     paddingHorizontal: 12,
     paddingVertical: 6,
+    backgroundColor: Colors.secondaryGreen + '20',
     borderRadius: 12,
   },
   badgeText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600' as any,
     color: Colors.secondaryGreen,
   },
@@ -261,7 +266,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   sectionTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '700' as any,
     color: Colors.textPrimary,
     marginBottom: 12,
@@ -269,7 +274,6 @@ const styles = StyleSheet.create({
 
   // Контакты
   contactCard: {
-    padding: 16,
     marginBottom: 12,
   },
   contactRow: {
@@ -278,10 +282,10 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   contactIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: Colors.glassLight + '20',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -295,54 +299,62 @@ const styles = StyleSheet.create({
   },
   contactText: {
     fontSize: 15,
-    fontWeight: '500' as any,
+    fontWeight: '600' as any,
     color: Colors.textPrimary,
   },
-  // Статистика
-  statsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
+
+  // Достижения
+  achievementsCard: {
+    gap: 16,
   },
-  statCard: {
-    width: 'calc(50% - 6px)',
-    padding: 16,
-  },
-  statHeader: {
+  achievementRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 8,
+    gap: 12,
   },
-  statValue: {
-    fontSize: 24,
-    fontWeight: '700' as any,
-    color: Colors.textPrimary,
+  achievementIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Colors.primaryIndigo + '20',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  statLabel: {
-    fontSize: 12,
+  achievementInfo: {
+    flex: 1,
+  },
+  achievementLabel: {
+    fontSize: 13,
     color: Colors.textSecondary,
-    marginBottom: 8,
+    marginBottom: 4,
   },
-  progressBar: {
+  achievementProgress: {
     height: 4,
-    backgroundColor: Colors.glassLight + '20',
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
     borderRadius: 2,
     overflow: 'hidden',
   },
-  progressFill: {
+  achievementBar: {
     height: '100%',
-    maxWidth: '100%',
+    backgroundColor: Colors.primaryIndigo,
+    borderRadius: 2,
   },
+  achievementValue: {
+    fontSize: 18,
+    fontWeight: '700' as any,
+    color: Colors.textPrimary,
+  },
+
   // Меню
-  menu: {
-    gap: 8,
-  },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
     gap: 12,
+    paddingVertical: 12,
+  },
+  menuItemBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.05)',
   },
   menuIcon: {
     width: 40,
@@ -354,33 +366,39 @@ const styles = StyleSheet.create({
   menuLabel: {
     flex: 1,
     fontSize: 16,
-    fontWeight: '500' as any,
+    fontWeight: '600' as any,
     color: Colors.textPrimary,
   },
 
-  // Футер
-  footer: {
-    marginTop: 16,
-    alignItems: 'center',
-    gap: 16,
-  },
+  // Выход
   logoutButton: {
+    marginTop: 8,
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  logoutGradient: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 8,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    backgroundColor: Colors.statusCancelled + '20',
-    borderRadius: 12,
+    paddingVertical: 16,
   },
-  logoutButtonText: {
-    fontSize: 15,
-    fontWeight: '600' as any,
+  logoutText: {
+    fontSize: 16,
+    fontWeight: '700' as any,
     color: Colors.statusCancelled,
   },
+
+  // Версия
   version: {
     fontSize: 12,
     color: Colors.textSecondary,
     textAlign: 'center',
+    marginTop: 24,
+  },
+
+  bottomSpacer: {
+    height: 20,
   },
 });
+
