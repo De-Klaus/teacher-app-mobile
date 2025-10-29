@@ -3,6 +3,8 @@ import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { Colors } from '../constants/colors';
 import { FuturisticBackground } from '../components/FuturisticBackground';
 import { StatCard } from '../components/StatCard';
+import { LessonCard } from '../components/LessonCard';
+import { mockLessons } from '../utils/mockData';
 
 export const HomeScreen = () => {
   return (
@@ -40,6 +42,20 @@ export const HomeScreen = () => {
             color={Colors.accentPurple}
           />
         </View>
+
+        {/* Ближайшие уроки */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Ближайшие уроки</Text>
+          <Text style={styles.sectionSubtitle}>На сегодня запланировано {(mockLessons || []).slice(0, 3).length} урока</Text>
+        </View>
+
+        {(mockLessons || []).slice(0, 3).map(lesson => (
+          <LessonCard
+            key={lesson.id}
+            lesson={lesson}
+            onPress={() => console.log('Открыть урок:', lesson.id)}
+          />
+        ))}
       </ScrollView>
     </View>
   );
@@ -71,5 +87,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     marginHorizontal: -8,
+  },
+  section: {
+    marginTop: 32,
+    marginBottom: 16,
+  },
+  sectionTitle: {
+    fontSize: 24,
+    fontWeight: '700' as any,
+    color: Colors.textPrimary,
+    marginBottom: 4,
+  },
+  sectionSubtitle: {
+    fontSize: 14,
+    color: Colors.textSecondary,
   },
 });
