@@ -26,7 +26,7 @@ export const BottomTabNavigator = () => {
         tabBarInactiveTintColor: Colors.textSecondary,
         tabBarLabelStyle: {
           fontSize: 12,
-          fontWeight: '600',
+          fontWeight: '600' as any,
         },
       }}
     >

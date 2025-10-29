@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
   text: {
     color: Colors.textPrimary,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '700' as any,
   },
   outlineButton: {
     borderWidth: 2,
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   outlineText: {
     color: Colors.primaryIndigo,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '700' as any,
   },
   disabled: {
     opacity: 0.5,

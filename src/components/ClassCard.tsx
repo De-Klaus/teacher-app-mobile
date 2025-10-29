@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
   },
   className: {
     fontSize: 18,
-    fontWeight: '600',
+    fontWeight: '600' as any,
     color: Colors.text.primary,
   },
   subject: {

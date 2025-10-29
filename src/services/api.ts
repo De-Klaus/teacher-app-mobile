@@ -1,9 +1,10 @@
 import axios from 'axios';
 import { Lesson, Student, DashboardStats, TeacherProfile } from '../types';
 
-// ВАЖНО: Замените localhost на IP адрес вашего компьютера
-// Например: http://192.168.1.101:8080
-const API_BASE_URL = 'http://192.168.176.1:8080';
+// API Base URL
+// Для физического устройства: замените localhost на IP вашего компьютера (например: http://192.168.1.101:8080)
+// Для эмулятора/симулятора: можно использовать localhost
+const API_BASE_URL = 'http://localhost:8080';
 
 // Временный токен (в продакшене должен храниться в SecureStore)
 let authToken: string | null = null;

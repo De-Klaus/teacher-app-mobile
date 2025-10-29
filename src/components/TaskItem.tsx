@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '600' as any,
     color: Colors.text.primary,
     marginBottom: 4,
   },
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   },
   overdueDate: {
     color: Colors.error,
-    fontWeight: '500',
+    fontWeight: '500' as any,
   },
 });
 

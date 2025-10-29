@@ -20,7 +20,7 @@ export const StudentCard: React.FC<StudentCardProps> = ({ student, onPress }) =>
           {/* Аватар */}
           <View style={[styles.avatar, !isActive && styles.avatarInactive]}>
             <Text style={styles.avatarText}>
-              {student.firstName[0]}{student.lastName[0]}
+              {student.firstName?.charAt(0) || '?'}{student.lastName?.charAt(0) || '?'}
             </Text>
           </View>
 
@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: '700' as any,
     color: Colors.textPrimary,
   },
   info: {
@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: 17,
-    fontWeight: '600',
+    fontWeight: '600' as any,
     color: Colors.textPrimary,
     marginBottom: 6,
   },
@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
   },
   inactiveText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '600' as any,
     color: Colors.statusCancelled,
   },
   chevron: {

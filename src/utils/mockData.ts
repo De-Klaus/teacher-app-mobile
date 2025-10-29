@@ -120,3 +120,7 @@ export const mockStats: DashboardStats = {
   totalEarnings: 180000,
   upcomingLessons: 15,
 };
+
+// Пустые массивы для ClassesScreen и ScheduleScreen
+export const mockClasses: any[] = [];
+export const mockSchedule: any[] = [];

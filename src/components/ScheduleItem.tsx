@@ -54,13 +54,13 @@ const styles = StyleSheet.create({
   },
   time: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '600' as any,
     color: Colors.text.primary,
     marginLeft: 6,
   },
   className: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '600' as any,
     color: Colors.text.primary,
     marginBottom: 2,
   },

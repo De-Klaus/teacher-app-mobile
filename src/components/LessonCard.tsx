@@ -78,11 +78,11 @@ export const LessonCard: React.FC<LessonCardProps> = ({ lesson, onPress }) => {
           )}
 
           {/* Ученик */}
-          {lesson.student && (
+          {lesson.student && lesson.student.firstName && lesson.student.lastName && (
             <View style={styles.student}>
               <View style={styles.avatar}>
                 <Text style={styles.avatarText}>
-                  {lesson.student.firstName[0]}{lesson.student.lastName[0]}
+                  {lesson.student.firstName.charAt(0)}{lesson.student.lastName.charAt(0)}
                 </Text>
               </View>
               <View style={styles.studentInfo}>
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   },
   time: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '700' as any,
     color: Colors.textPrimary,
   },
   statusBadge: {
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '600' as any,
   },
   duration: {
     flexDirection: 'row',
@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
   },
   topic: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '600' as any,
     color: Colors.textPrimary,
     marginBottom: 12,
   },
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '600' as any,
     color: Colors.textPrimary,
   },
   studentInfo: {
@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   },
   studentName: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '600' as any,
     color: Colors.textPrimary,
     marginBottom: 2,
   },
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
   },
   price: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '700' as any,
     color: Colors.secondaryGreen,
   },
 });

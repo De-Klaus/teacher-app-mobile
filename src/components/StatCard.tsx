@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
   },
   value: {
     fontSize: 28,
-    fontWeight: '700',
+    fontWeight: '700' as any,
     color: Colors.textPrimary,
     marginBottom: 4,
   },
