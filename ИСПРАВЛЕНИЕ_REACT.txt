@@ -1,0 +1,28 @@
+🔍 ПРИЧИНЫ ОШИБКИ "Cannot read property 'medium' of undefined":
+
+1. ❌ React 19.1.0 - СЛИШКОМ НОВАЯ ВЕРСИЯ
+   - Многие библиотеки (включая react-native-safe-area-context) не поддерживают React 19
+   - React 19 вышел недавно и имеет breaking changes
+
+2. ❌ react-native-safe-area-context пытается прочитать insets.medium
+   - Но в React 19 контекст инициализируется по-другому
+   - Библиотека ожидает старый формат
+
+3. ❌ Несовместимость версий Navigation + SafeArea + React 19
+
+---
+
+✅ РЕШЕНИЕ: Понизить React до стабильной версии 18.3.1
+
+Что изменено:
+- react: 19.1.0 → 18.3.1
+- @types/react: ~19.1.0 → ~18.3.0
+
+Команды для исправления:
+1. Remove-Item -Recurse -Force node_modules
+2. Remove-Item -Recurse -Force .expo
+3. npm install
+4. npm start
+
+Это должно полностью решить проблему!
+

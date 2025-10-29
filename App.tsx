@@ -1,33 +1,146 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import React, { useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { HomeScreen } from './src/screens/HomeScreen';
+import { CalendarScreen } from './src/screens/CalendarScreen';
+import { StudentsScreen } from './src/screens/StudentsScreen';
+import { ProfileScreen } from './src/screens/ProfileScreen';
+import { Colors } from './src/constants/colors';
 
 export default function App() {
+  const [activeTab, setActiveTab] = useState('home');
+
+  const renderScreen = () => {
+    switch (activeTab) {
+      case 'home':
+        return <HomeScreen />;
+      case 'calendar':
+        return <CalendarScreen />;
+      case 'students':
+        return <StudentsScreen />;
+      case 'profile':
+        return <ProfileScreen />;
+      default:
+        return <HomeScreen />;
+    }
+  };
+
   return (
-    <SafeAreaProvider>
-      <View style={styles.container}>
-        <Text style={styles.text}>TeacherApp ✅</Text>
-        <Text style={styles.subtext}>Минимальная версия работает!</Text>
+    <View style={styles.container}>
+      {/* Экран */}
+      <View style={styles.screen}>{renderScreen()}</View>
+
+      {/* Нижняя навигация */}
+      <View style={styles.tabBar}>
+        <TouchableOpacity
+          style={styles.tab}
+          onPress={() => setActiveTab('home')}
+        >
+          <Ionicons
+            name="home"
+            size={24}
+            color={activeTab === 'home' ? Colors.primaryIndigo : Colors.textSecondary}
+          />
+          <Text
+            style={[
+              styles.tabLabel,
+              activeTab === 'home' && styles.tabLabelActive,
+            ]}
+          >
+            Главная
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.tab}
+          onPress={() => setActiveTab('calendar')}
+        >
+          <Ionicons
+            name="calendar"
+            size={24}
+            color={activeTab === 'calendar' ? Colors.primaryIndigo : Colors.textSecondary}
+          />
+          <Text
+            style={[
+              styles.tabLabel,
+              activeTab === 'calendar' && styles.tabLabelActive,
+            ]}
+          >
+            Календарь
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.tab}
+          onPress={() => setActiveTab('students')}
+        >
+          <Ionicons
+            name="people"
+            size={24}
+            color={activeTab === 'students' ? Colors.primaryIndigo : Colors.textSecondary}
+          />
+          <Text
+            style={[
+              styles.tabLabel,
+              activeTab === 'students' && styles.tabLabelActive,
+            ]}
+          >
+            Ученики
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.tab}
+          onPress={() => setActiveTab('profile')}
+        >
+          <Ionicons
+            name="person"
+            size={24}
+            color={activeTab === 'profile' ? Colors.primaryIndigo : Colors.textSecondary}
+          />
+          <Text
+            style={[
+              styles.tabLabel,
+              activeTab === 'profile' && styles.tabLabelActive,
+            ]}
+          >
+            Профиль
+          </Text>
+        </TouchableOpacity>
       </View>
-    </SafeAreaProvider>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A0E27',
-    justifyContent: 'center',
+    backgroundColor: Colors.bgDark1,
+  },
+  screen: {
+    flex: 1,
+  },
+  tabBar: {
+    flexDirection: 'row',
+    backgroundColor: Colors.bgDark2,
+    borderTopWidth: 1,
+    borderTopColor: Colors.glassBorder,
+    paddingBottom: 34,
+    paddingTop: 8,
+    height: 90,
+  },
+  tab: {
+    flex: 1,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  text: {
-    fontSize: 32,
-    fontWeight: '700' as any,
-    color: '#FFFFFF',
-    marginBottom: 8,
+  tabLabel: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    marginTop: 4,
+    fontWeight: '600' as any,
   },
-  subtext: {
-    fontSize: 18,
-    color: '#A0AEC0',
+  tabLabelActive: {
+    color: Colors.primaryIndigo,
   },
 });
