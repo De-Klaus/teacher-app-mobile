@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TextInput } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '../constants/colors';
 import { FuturisticBackground } from '../components/FuturisticBackground';
 import { GlassCard } from '../components/GlassCard';
@@ -9,24 +10,73 @@ import { mockStudents } from '../utils/mockData';
 
 export const StudentsScreen = () => {
   const [searchQuery, setSearchQuery] = useState('');
+  const [filterType, setFilterType] = useState<'all' | 'active' | 'inactive'>('all');
 
-  // Фильтруем студентов по поисковому запросу
-  const filteredStudents = (mockStudents || []).filter(student =>
-    `${student.firstName} ${student.lastName}`
+  // Фильтруем студентов
+  const filteredStudents = (mockStudents || []).filter(student => {
+    const matchesSearch = `${student.firstName} ${student.lastName}`
       .toLowerCase()
-      .includes(searchQuery.toLowerCase())
-  );
+      .includes(searchQuery.toLowerCase());
+    
+    return matchesSearch;
+  });
+
+  // Статистика
+  const stats = {
+    total: (mockStudents || []).length,
+    active: (mockStudents || []).filter(s => s.status === 'active').length,
+    thisMonth: 8,
+  };
+
+  const filterButtons = [
+    { id: 'all', label: 'Все', count: stats.total },
+    { id: 'active', label: 'Активные', count: stats.active },
+    { id: 'inactive', label: 'Неактивные', count: stats.total - stats.active },
+  ];
 
   return (
     <View style={styles.container}>
       <FuturisticBackground />
       <View style={styles.content}>
-        {/* Заголовок */}
+        {/* Красивый заголовок */}
         <View style={styles.header}>
-          <Text style={styles.title}>Студенты</Text>
-          <Text style={styles.subtitle}>
-            Всего студентов: {(mockStudents || []).length}
-          </Text>
+          <View style={styles.headerTop}>
+            <View style={styles.headerText}>
+              <Text style={styles.title}>Студенты</Text>
+              <Text style={styles.subtitle}>
+                {stats.total} студентов · {stats.thisMonth} новых
+              </Text>
+            </View>
+            <TouchableOpacity style={styles.addButton}>
+              <LinearGradient
+                colors={Colors.gradients.primary}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.addButtonGradient}
+              >
+                <Ionicons name="add" size={24} color={Colors.textPrimary} />
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
+
+          {/* Статистика */}
+          <View style={styles.statsRow}>
+            <GlassCard style={styles.statMini}>
+              <Ionicons name="people" size={20} color={Colors.primaryIndigo} />
+              <Text style={styles.statMiniValue}>{stats.total}</Text>
+              <Text style={styles.statMiniLabel}>Всего</Text>
+            </GlassCard>
+            <GlassCard style={styles.statMini}>
+              <Ionicons name="checkmark-circle" size={20} color={Colors.secondaryGreen} />
+              <Text style={styles.statMiniValue}>{stats.active}</Text>
+              <Text style={styles.statMiniLabel}>Активных</Text>
+            </GlassCard>
+            <GlassCard style={styles.statMini}>
+              <Ionicons name="trending-up" size={20} color={Colors.accentPurple} />
+              <Text style={styles.statMiniValue}>{stats.thisMonth}</Text>
+              <Text style={styles.statMiniLabel}>За месяц</Text>
+            </GlassCard>
+          </View>
         </View>
 
         {/* Поиск */}
@@ -41,29 +91,59 @@ export const StudentsScreen = () => {
               onChangeText={setSearchQuery}
             />
             {searchQuery.length > 0 && (
-              <Ionicons
-                name="close-circle"
-                size={20}
-                color={Colors.textSecondary}
-                onPress={() => setSearchQuery('')}
-              />
+              <TouchableOpacity onPress={() => setSearchQuery('')}>
+                <Ionicons
+                  name="close-circle"
+                  size={20}
+                  color={Colors.textSecondary}
+                />
+              </TouchableOpacity>
             )}
           </View>
         </GlassCard>
+
+        {/* Фильтры */}
+        <View style={styles.filters}>
+          {filterButtons.map((btn) => (
+            <TouchableOpacity
+              key={btn.id}
+              style={[
+                styles.filterButton,
+                filterType === btn.id && styles.filterButtonActive,
+              ]}
+              onPress={() => setFilterType(btn.id as any)}
+            >
+              <Text
+                style={[
+                  styles.filterButtonText,
+                  filterType === btn.id && styles.filterButtonTextActive,
+                ]}
+              >
+                {btn.label} · {btn.count}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
 
         {/* Список студентов */}
         <ScrollView
           style={styles.scrollView}
           showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
         >
           {filteredStudents && filteredStudents.length > 0 ? (
-            filteredStudents.map(student => (
-              <StudentCard
-                key={student.id}
-                student={student}
-                onPress={() => console.log('Open student:', student.id)}
-              />
-            ))
+            <>
+              <Text style={styles.listHeader}>
+                {filteredStudents.length} {filteredStudents.length === 1 ? 'студент' : 'студентов'}
+              </Text>
+              {filteredStudents.map(student => (
+                <StudentCard
+                  key={student.id}
+                  student={student}
+                  onPress={() => console.log('Open student:', student.id)}
+                />
+              ))}
+            </>
           ) : (
             <GlassCard style={styles.emptyCard}>
               <Text style={styles.emptyText}>
@@ -79,6 +159,7 @@ export const StudentsScreen = () => {
               </Text>
             </GlassCard>
           )}
+          <View style={styles.bottomSpacer} />
         </ScrollView>
       </View>
     </View>
@@ -93,9 +174,20 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingTop: 60,
   },
+  
+  // Заголовок
   header: {
     paddingHorizontal: 20,
-    marginBottom: 16,
+    marginBottom: 20,
+  },
+  headerTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  headerText: {
+    flex: 1,
   },
   title: {
     fontSize: 32,
@@ -107,6 +199,40 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: Colors.textSecondary,
   },
+  addButton: {
+    borderRadius: 20,
+    overflow: 'hidden',
+  },
+  addButtonGradient: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  // Мини-статистика
+  statsRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  statMini: {
+    flex: 1,
+    padding: 12,
+    alignItems: 'center',
+    gap: 4,
+  },
+  statMiniValue: {
+    fontSize: 20,
+    fontWeight: '700' as any,
+    color: Colors.textPrimary,
+  },
+  statMiniLabel: {
+    fontSize: 11,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+  },
+
+  // Поиск
   searchCard: {
     marginHorizontal: 20,
     marginBottom: 16,
@@ -123,10 +249,47 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     paddingVertical: 4,
   },
+
+  // Фильтры
+  filters: {
+    flexDirection: 'row',
+    paddingHorizontal: 20,
+    marginBottom: 16,
+    gap: 8,
+  },
+  filterButton: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: Colors.glassLight + '20',
+  },
+  filterButtonActive: {
+    backgroundColor: Colors.primaryIndigo,
+  },
+  filterButtonText: {
+    fontSize: 13,
+    fontWeight: '600' as any,
+    color: Colors.textSecondary,
+  },
+  filterButtonTextActive: {
+    color: Colors.textPrimary,
+  },
+
+  // Список
   scrollView: {
     flex: 1,
+  },
+  scrollContent: {
     paddingHorizontal: 20,
   },
+  listHeader: {
+    fontSize: 14,
+    fontWeight: '600' as any,
+    color: Colors.textSecondary,
+    marginBottom: 12,
+  },
+
+  // Empty state
   emptyCard: {
     padding: 40,
     alignItems: 'center',
@@ -146,5 +309,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: Colors.textSecondary,
     textAlign: 'center',
+  },
+  
+  bottomSpacer: {
+    height: 20,
   },
 });

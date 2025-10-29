@@ -14,13 +14,6 @@ export const HomeScreen = () => {
   const greeting = currentDate.getHours() < 12 ? 'Доброе утро' : currentDate.getHours() < 18 ? 'Добрый день' : 'Добрый вечер';
   const todayLessons = (mockLessons || []).slice(0, 3);
 
-  const quickActions = [
-    { icon: 'add-circle', label: 'Новый урок', color: Colors.primaryIndigo },
-    { icon: 'calendar', label: 'Расписание', color: Colors.accentBlue },
-    { icon: 'people', label: 'Студенты', color: Colors.secondaryGreen },
-    { icon: 'stats-chart', label: 'Отчёты', color: Colors.accentPurple },
-  ];
-
   return (
     <View style={styles.container}>
       <FuturisticBackground />
@@ -46,23 +39,6 @@ export const HomeScreen = () => {
           >
             <Text style={styles.avatarText}>АИ</Text>
           </LinearGradient>
-        </View>
-
-        {/* Быстрые действия */}
-        <View style={styles.quickActionsContainer}>
-          <Text style={styles.quickActionsTitle}>Быстрые действия</Text>
-          <View style={styles.quickActions}>
-            {quickActions.map((action, index) => (
-              <TouchableOpacity key={index} style={styles.quickActionButton}>
-                <GlassCard style={styles.quickActionCard}>
-                  <View style={[styles.quickActionIcon, { backgroundColor: action.color + '33' }]}>
-                    <Ionicons name={action.icon as any} size={24} color={action.color} />
-                  </View>
-                  <Text style={styles.quickActionLabel}>{action.label}</Text>
-                </GlassCard>
-              </TouchableOpacity>
-            ))}
-          </View>
         </View>
 
         {/* Статистика с красивым заголовком */}
@@ -245,42 +221,6 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '700' as any,
     color: Colors.textPrimary,
-  },
-
-  // Быстрые действия
-  quickActionsContainer: {
-    marginBottom: 32,
-  },
-  quickActionsTitle: {
-    fontSize: 18,
-    fontWeight: '600' as any,
-    color: Colors.textPrimary,
-    marginBottom: 16,
-  },
-  quickActions: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  quickActionButton: {
-    flex: 1,
-  },
-  quickActionCard: {
-    padding: 16,
-    alignItems: 'center',
-    gap: 8,
-  },
-  quickActionIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  quickActionLabel: {
-    fontSize: 12,
-    fontWeight: '600' as any,
-    color: Colors.textPrimary,
-    textAlign: 'center',
   },
 
   // Секции
