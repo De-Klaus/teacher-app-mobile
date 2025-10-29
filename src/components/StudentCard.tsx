@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Student } from '../types';
 import { Colors } from '../constants/colors';
 import { GlassCard } from './GlassCard';
@@ -14,51 +15,86 @@ export const StudentCard: React.FC<StudentCardProps> = ({ student, onPress }) =>
   const isActive = student.status === 'ACTIVE';
 
   return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.8}>
+    <TouchableOpacity onPress={onPress} activeOpacity={0.8} style={styles.touchable}>
       <GlassCard style={styles.container}>
         <View style={styles.content}>
-          {/* Аватар */}
-          <View style={[styles.avatar, !isActive && styles.avatarInactive]}>
-            <Text style={styles.avatarText}>
-              {student.firstName?.charAt(0) || '?'}{student.lastName?.charAt(0) || '?'}
-            </Text>
-          </View>
+          {/* Аватар с градиентом */}
+          {isActive ? (
+            <LinearGradient
+              colors={Colors.gradients.primary}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.avatar}
+            >
+              <Text style={styles.avatarText}>
+                {student.firstName?.charAt(0) || '?'}{student.lastName?.charAt(0) || '?'}
+              </Text>
+            </LinearGradient>
+          ) : (
+            <View style={[styles.avatar, styles.avatarInactive]}>
+              <Text style={styles.avatarText}>
+                {student.firstName?.charAt(0) || '?'}{student.lastName?.charAt(0) || '?'}
+              </Text>
+            </View>
+          )}
 
           {/* Информация */}
           <View style={styles.info}>
-            <Text style={styles.name}>
-              {student.firstName} {student.lastName}
-            </Text>
+            <View style={styles.nameRow}>
+              <Text style={styles.name}>
+                {student.firstName} {student.lastName}
+              </Text>
+              {isActive && (
+                <View style={styles.activeBadge}>
+                  <View style={styles.activeDot} />
+                </View>
+              )}
+            </View>
+            
             <View style={styles.details}>
               {student.grade && (
                 <View style={styles.detail}>
-                  <Ionicons name="school-outline" size={14} color={Colors.textSecondary} />
+                  <View style={styles.detailIcon}>
+                    <Ionicons name="school" size={14} color={Colors.primaryIndigo} />
+                  </View>
                   <Text style={styles.detailText}>{student.grade} класс</Text>
                 </View>
               )}
               {student.school && (
                 <View style={styles.detail}>
-                  <Ionicons name="business-outline" size={14} color={Colors.textSecondary} />
+                  <View style={styles.detailIcon}>
+                    <Ionicons name="business" size={14} color={Colors.accentPurple} />
+                  </View>
                   <Text style={styles.detailText} numberOfLines={1}>
                     {student.school}
                   </Text>
                 </View>
               )}
             </View>
+            
             {!isActive && (
               <View style={styles.inactiveBadge}>
+                <Ionicons name="pause-circle" size={12} color={Colors.statusCancelled} />
                 <Text style={styles.inactiveText}>Неактивен</Text>
               </View>
             )}
           </View>
 
-          {/* Стрелка */}
-          <Ionicons
-            name="chevron-forward"
-            size={20}
-            color={Colors.textSecondary}
-            style={styles.chevron}
-          />
+          {/* Стрелка в градиентном круге */}
+          <View style={styles.chevronContainer}>
+            <LinearGradient
+              colors={['rgba(255, 255, 255, 0.1)', 'rgba(255, 255, 255, 0.05)']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.chevronCircle}
+            >
+              <Ionicons
+                name="chevron-forward"
+                size={20}
+                color={Colors.textPrimary}
+              />
+            </LinearGradient>
+          </View>
         </View>
       </GlassCard>
     </TouchableOpacity>
@@ -66,67 +102,103 @@ export const StudentCard: React.FC<StudentCardProps> = ({ student, onPress }) =>
 };
 
 const styles = StyleSheet.create({
-  container: {
+  touchable: {
     marginBottom: 12,
   },
+  container: {},
   content: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: Colors.primaryIndigo,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
+    marginRight: 14,
   },
   avatarInactive: {
-    backgroundColor: Colors.textSecondary,
+    backgroundColor: Colors.textSecondary + '80',
   },
   avatarText: {
-    fontSize: 20,
-    fontWeight: '700' as any,
+    fontSize: 22,
+    fontWeight: '800' as any,
     color: Colors.textPrimary,
   },
   info: {
     flex: 1,
   },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
+  },
   name: {
-    fontSize: 17,
-    fontWeight: '600' as any,
+    fontSize: 18,
+    fontWeight: '700' as any,
     color: Colors.textPrimary,
-    marginBottom: 6,
+  },
+  activeBadge: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: Colors.secondaryGreen + '40',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  activeDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: Colors.secondaryGreen,
   },
   details: {
-    gap: 4,
+    gap: 6,
   },
   detail: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
+  detailIcon: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   detailText: {
-    fontSize: 13,
+    fontSize: 14,
     color: Colors.textSecondary,
     flex: 1,
   },
   inactiveBadge: {
-    marginTop: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    backgroundColor: Colors.statusCancelled + '33',
-    borderRadius: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    backgroundColor: Colors.statusCancelled + '20',
+    borderRadius: 8,
     alignSelf: 'flex-start',
   },
   inactiveText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600' as any,
     color: Colors.statusCancelled,
   },
-  chevron: {
-    marginLeft: 8,
+  chevronContainer: {
+    marginLeft: 12,
+  },
+  chevronCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
-

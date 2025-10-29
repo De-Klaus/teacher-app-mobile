@@ -7,12 +7,14 @@ import { FuturisticBackground } from '../components/FuturisticBackground';
 import { GlassCard } from '../components/GlassCard';
 import { StatCard } from '../components/StatCard';
 import { LessonCard } from '../components/LessonCard';
-import { mockLessons } from '../utils/mockData';
+import { NeonButton } from '../components/NeonButton';
+import { mockLessons, mockStats, getTodayLessons } from '../utils/mockData';
 
 export const HomeScreen = () => {
   const currentDate = new Date();
   const greeting = currentDate.getHours() < 12 ? 'Доброе утро' : currentDate.getHours() < 18 ? 'Добрый день' : 'Добрый вечер';
-  const todayLessons = (mockLessons || []).slice(0, 3);
+  const todayLessons = getTodayLessons().slice(0, 3);
+  const stats = mockStats;
 
   return (
     <View style={styles.container}>
@@ -59,13 +61,13 @@ export const HomeScreen = () => {
               <StatCard
                 icon="calendar"
                 title="Уроков сегодня"
-                value="5"
+                value={stats.todayLessons?.toString() || '0'}
                 color={Colors.primaryIndigo}
               />
               <StatCard
                 icon="checkmark-circle"
                 title="Завершено"
-                value="12"
+                value={stats.completedLessons.toString()}
                 color={Colors.statusCompleted}
               />
             </View>
@@ -73,13 +75,13 @@ export const HomeScreen = () => {
               <StatCard
                 icon="people"
                 title="Студентов"
-                value="24"
+                value={stats.activeStudents.toString()}
                 color={Colors.secondaryGreen}
               />
               <StatCard
                 icon="cash"
                 title="Доход"
-                value="₽15,600"
+                value={`₽${(stats.totalEarnings / 1000).toFixed(0)}K`}
                 color={Colors.accentPurple}
               />
             </View>
@@ -129,10 +131,14 @@ export const HomeScreen = () => {
                   </View>
                 </View>
 
-                <TouchableOpacity style={styles.startLessonButton}>
-                  <Text style={styles.startLessonButtonText}>Начать урок</Text>
-                  <Ionicons name="arrow-forward" size={20} color={Colors.textPrimary} />
-                </TouchableOpacity>
+                <View style={styles.startLessonButtonContainer}>
+                  <NeonButton
+                    title="Начать урок"
+                    onPress={() => console.log('Начать урок')}
+                    icon="play"
+                    size="large"
+                  />
+                </View>
               </LinearGradient>
             </GlassCard>
           </View>
@@ -326,19 +332,8 @@ const styles = StyleSheet.create({
     fontWeight: '600' as any,
     color: Colors.textSecondary,
   },
-  startLessonButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Colors.textPrimary + '20',
-    paddingVertical: 14,
-    borderRadius: 12,
-    gap: 8,
-  },
-  startLessonButtonText: {
-    fontSize: 16,
-    fontWeight: '600' as any,
-    color: Colors.textPrimary,
+  startLessonButtonContainer: {
+    marginTop: 4,
   },
 
   // Ближайшие уроки

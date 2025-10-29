@@ -6,7 +6,9 @@ import { Colors } from '../constants/colors';
 import { FuturisticBackground } from '../components/FuturisticBackground';
 import { GlassCard } from '../components/GlassCard';
 import { TimeGrid } from '../components/TimeGrid';
-import { mockLessons } from '../utils/mockData';
+import { LessonDetailsModal } from '../components/LessonDetailsModal';
+import { mockLessons, mockStudents } from '../utils/mockData';
+import { Lesson } from '../types';
 
 type ViewMode = 'month' | 'day';
 
@@ -34,19 +36,35 @@ const formatDate = (date: Date, formatStr: string) => {
 export const CalendarScreen = () => {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [viewMode, setViewMode] = useState<ViewMode>('day');
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
+  const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(null);
+  const [modalVisible, setModalVisible] = useState(false);
 
   // Навигация по датам
   const goToPreviousDay = () => setSelectedDate(subDays(selectedDate, 1));
   const goToNextDay = () => setSelectedDate(addDays(selectedDate, 1));
   const goToToday = () => setSelectedDate(new Date());
 
-  // Фильтруем уроки по выбранной дате и конвертируем для TimeGrid
+  // Открыть модальное окно урока
+  const handleLessonPress = (lessonId: string) => {
+    const lesson = mockLessons.find(l => l.id === lessonId);
+    if (lesson) {
+      setSelectedLesson(lesson);
+      setModalVisible(true);
+    }
+  };
+
+  // Фильтруем уроки по выбранной дате и ученику
   const selectedDateStr = formatDate(selectedDate, 'yyyy-MM-dd');
   
-  const lessonsForDate = (mockLessons || []).filter(lesson => {
-    const lessonDate = formatDate(new Date(lesson.scheduledAt), 'yyyy-MM-dd');
-    return lessonDate === selectedDateStr;
-  }).map(lesson => {
+  const lessonsForDate = (mockLessons || [])
+    .filter(lesson => {
+      const lessonDate = formatDate(new Date(lesson.scheduledAt), 'yyyy-MM-dd');
+      const matchesDate = lessonDate === selectedDateStr;
+      const matchesStudent = !selectedStudentId || lesson.studentId === selectedStudentId;
+      return matchesDate && matchesStudent;
+    })
+    .map(lesson => {
     const lessonTime = new Date(lesson.scheduledAt);
     const startTime = formatDate(lessonTime, 'HH:mm');
     const endTime = formatDate(new Date(lessonTime.getTime() + lesson.duration * 60000), 'HH:mm');
@@ -65,8 +83,17 @@ export const CalendarScreen = () => {
       startTime,
       endTime,
       color: colorMap[lesson.status] || Colors.accentBlue,
+      fullLesson: lesson,
     };
   });
+
+  // Студенты с уроками на выбранную дату (для фильтра)
+  const studentsWithLessons = mockStudents.filter(student =>
+    mockLessons.some(l => 
+      l.studentId === student.id &&
+      formatDate(new Date(l.scheduledAt), 'yyyy-MM-dd') === selectedDateStr
+    )
+  );
 
   // Генерируем дни текущего месяца для месячного вида
   const generateCalendarDays = () => {
@@ -149,7 +176,11 @@ export const CalendarScreen = () => {
               <Ionicons name="chevron-forward" size={24} color={Colors.textPrimary} />
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.todayButton} onPress={goToToday}>
+            <TouchableOpacity 
+              style={styles.todayButton} 
+              onPress={goToToday}
+              activeOpacity={0.8}
+            >
               <LinearGradient
                 colors={Colors.gradients.primary}
                 start={{ x: 0, y: 0 }}
@@ -209,10 +240,32 @@ export const CalendarScreen = () => {
           <TimeGrid
             date={selectedDate}
             lessons={lessonsForDate}
-            onLessonPress={(lesson) => console.log('Открыть урок:', lesson)}
+            onLessonPress={(lesson) => handleLessonPress(lesson.id)}
           />
         </View>
       )}
+
+      {/* Модальное окно деталей урока */}
+      <LessonDetailsModal
+        visible={modalVisible}
+        lesson={selectedLesson}
+        onClose={() => {
+          setModalVisible(false);
+          setSelectedLesson(null);
+        }}
+        onEdit={() => {
+          setModalVisible(false);
+          // TODO: открыть форму редактирования
+        }}
+        onDelete={() => {
+          setModalVisible(false);
+          // TODO: удалить урок
+        }}
+        onChangeStatus={(status) => {
+          // TODO: изменить статус урока
+          console.log('Change status to:', status);
+        }}
+      />
     </View>
   );
 };
@@ -344,5 +397,32 @@ const styles = StyleSheet.create({
   dayView: {
     flex: 1,
     paddingHorizontal: 20,
+  },
+  
+  // Фильтры по студентам
+  filterRow: {
+    paddingHorizontal: 20,
+    marginBottom: 12,
+  },
+  filterContent: {
+    paddingVertical: 4,
+    gap: 8,
+  },
+  filterChip: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: Colors.glassLight + '20',
+    borderRadius: 20,
+  },
+  filterChipActive: {
+    backgroundColor: Colors.primaryIndigo,
+  },
+  filterChipText: {
+    fontSize: 13,
+    fontWeight: '600' as any,
+    color: Colors.textSecondary,
+  },
+  filterChipTextActive: {
+    color: Colors.textPrimary,
   },
 });

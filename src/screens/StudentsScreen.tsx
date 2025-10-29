@@ -6,6 +6,7 @@ import { Colors } from '../constants/colors';
 import { FuturisticBackground } from '../components/FuturisticBackground';
 import { GlassCard } from '../components/GlassCard';
 import { StudentCard } from '../components/StudentCard';
+import { NeonButton } from '../components/NeonButton';
 import { mockStudents } from '../utils/mockData';
 
 export const StudentsScreen = () => {
@@ -47,16 +48,18 @@ export const StudentsScreen = () => {
                 {stats.total} студентов · {stats.thisMonth} новых
               </Text>
             </View>
-            <TouchableOpacity style={styles.addButton}>
-              <LinearGradient
-                colors={Colors.gradients.primary}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.addButtonGradient}
-              >
-                <Ionicons name="add" size={24} color={Colors.textPrimary} />
-              </LinearGradient>
-            </TouchableOpacity>
+            <View style={styles.addButtonContainer}>
+              <TouchableOpacity style={styles.addButton}>
+                <LinearGradient
+                  colors={Colors.gradients.primary}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.addButtonGradient}
+                >
+                  <Ionicons name="add" size={24} color={Colors.textPrimary} />
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
           </View>
 
           {/* Статистика */}
@@ -199,13 +202,21 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: Colors.textSecondary,
   },
+  addButtonContainer: {
+    marginLeft: 12,
+  },
   addButton: {
     borderRadius: 20,
     overflow: 'hidden',
+    shadowColor: Colors.primaryIndigo,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.6,
+    shadowRadius: 20,
+    elevation: 10,
   },
   addButtonGradient: {
-    width: 48,
-    height: 48,
+    width: 56,
+    height: 56,
     alignItems: 'center',
     justifyContent: 'center',
   },
