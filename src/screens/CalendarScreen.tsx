@@ -1,40 +1,92 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '../constants/colors';
 import { FuturisticBackground } from '../components/FuturisticBackground';
 import { GlassCard } from '../components/GlassCard';
-import { LessonCard } from '../components/LessonCard';
+import { TimeGrid } from '../components/TimeGrid';
 import { mockLessons } from '../utils/mockData';
-import { format } from 'date-fns';
+
+type ViewMode = 'month' | 'day';
+
+// Утилиты для работы с датами
+const addDays = (date: Date, days: number) => {
+  const result = new Date(date);
+  result.setDate(result.getDate() + days);
+  return result;
+};
+
+const subDays = (date: Date, days: number) => addDays(date, -days);
+
+const formatDate = (date: Date, formatStr: string) => {
+  const yyyy = date.getFullYear();
+  const MM = String(date.getMonth() + 1).padStart(2, '0');
+  const dd = String(date.getDate()).padStart(2, '0');
+  const HH = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  
+  if (formatStr === 'yyyy-MM-dd') return `${yyyy}-${MM}-${dd}`;
+  if (formatStr === 'HH:mm') return `${HH}:${mm}`;
+  return date.toISOString();
+};
 
 export const CalendarScreen = () => {
-  const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [viewMode, setViewMode] = useState<ViewMode>('day');
 
-  // Фильтруем уроки по выбранной дате
+  // Навигация по датам
+  const goToPreviousDay = () => setSelectedDate(subDays(selectedDate, 1));
+  const goToNextDay = () => setSelectedDate(addDays(selectedDate, 1));
+  const goToToday = () => setSelectedDate(new Date());
+
+  // Фильтруем уроки по выбранной дате и конвертируем для TimeGrid
+  const selectedDateStr = formatDate(selectedDate, 'yyyy-MM-dd');
+  
   const lessonsForDate = (mockLessons || []).filter(lesson => {
-    const lessonDate = format(new Date(lesson.scheduledAt), 'yyyy-MM-dd');
-    return lessonDate === selectedDate;
+    const lessonDate = formatDate(new Date(lesson.scheduledAt), 'yyyy-MM-dd');
+    return lessonDate === selectedDateStr;
+  }).map(lesson => {
+    const lessonTime = new Date(lesson.scheduledAt);
+    const startTime = formatDate(lessonTime, 'HH:mm');
+    const endTime = formatDate(new Date(lessonTime.getTime() + lesson.duration * 60000), 'HH:mm');
+    
+    // Цвета для разных статусов
+    const colorMap: Record<string, string> = {
+      scheduled: Colors.primaryIndigo,
+      completed: Colors.secondaryGreen,
+      cancelled: Colors.statusCancelled,
+    };
+
+    return {
+      id: lesson.id,
+      title: lesson.subject,
+      student: lesson.studentName,
+      startTime,
+      endTime,
+      color: colorMap[lesson.status] || Colors.accentBlue,
+    };
   });
 
-  // Генерируем дни текущего месяца
+  // Генерируем дни текущего месяца для месячного вида
   const generateCalendarDays = () => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = today.getMonth();
+    const year = selectedDate.getFullYear();
+    const month = selectedDate.getMonth();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
 
     const days = [];
     for (let day = 1; day <= daysInMonth; day++) {
       const date = new Date(year, month, day);
-      const dateStr = format(date, 'yyyy-MM-dd');
+      const dateStr = formatDate(date, 'yyyy-MM-dd');
       const hasLessons = (mockLessons || []).some(lesson =>
-        format(new Date(lesson.scheduledAt), 'yyyy-MM-dd') === dateStr
+        formatDate(new Date(lesson.scheduledAt), 'yyyy-MM-dd') === dateStr
       );
 
       days.push({
         day,
         date: dateStr,
-        isToday: dateStr === format(new Date(), 'yyyy-MM-dd'),
+        dateObj: date,
+        isToday: dateStr === formatDate(new Date(), 'yyyy-MM-dd'),
         hasLessons,
       });
     }
@@ -46,68 +98,121 @@ export const CalendarScreen = () => {
   return (
     <View style={styles.container}>
       <FuturisticBackground />
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
-        {/* Заголовок */}
-        <Text style={styles.title}>Календарь</Text>
-        <Text style={styles.subtitle}>{format(new Date(), 'MMMM yyyy', { locale: undefined })}</Text>
-
-        {/* Простой календарь */}
-        <GlassCard style={styles.calendarCard}>
-          <View style={styles.calendar}>
-            {calendarDays.map(({ day, date, isToday, hasLessons }) => (
-              <View
-                key={day}
-                style={[
-                  styles.dayCell,
-                  isToday && styles.todayCell,
-                  selectedDate === date && styles.selectedCell,
-                ]}
-                onTouchEnd={() => setSelectedDate(date)}
-              >
-                <Text
-                  style={[
-                    styles.dayText,
-                    (isToday || selectedDate === date) && styles.dayTextActive,
-                  ]}
-                >
-                  {day}
-                </Text>
-                {hasLessons && <View style={styles.dot} />}
-              </View>
-            ))}
+      
+      {/* Заголовок с навигацией */}
+      <View style={styles.header}>
+        <View style={styles.headerTop}>
+          <Text style={styles.title}>Календарь</Text>
+          
+          {/* Переключатель режимов */}
+          <View style={styles.viewModeSwitch}>
+            <TouchableOpacity
+              style={[styles.viewModeButton, viewMode === 'month' && styles.viewModeButtonActive]}
+              onPress={() => setViewMode('month')}
+            >
+              <Ionicons
+                name="calendar"
+                size={20}
+                color={viewMode === 'month' ? Colors.textPrimary : Colors.textSecondary}
+              />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.viewModeButton, viewMode === 'day' && styles.viewModeButtonActive]}
+              onPress={() => setViewMode('day')}
+            >
+              <Ionicons
+                name="list"
+                size={20}
+                color={viewMode === 'day' ? Colors.textPrimary : Colors.textSecondary}
+              />
+            </TouchableOpacity>
           </View>
-        </GlassCard>
-
-        {/* Уроки на выбранную дату */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>
-            Уроки на {format(new Date(selectedDate), 'dd MMMM')}
-          </Text>
-          <Text style={styles.sectionSubtitle}>
-            {lessonsForDate.length > 0
-              ? `Запланировано ${lessonsForDate.length} ${lessonsForDate.length === 1 ? 'урок' : 'урока'}`
-              : 'Нет запланированных уроков'}
-          </Text>
         </View>
 
-        {lessonsForDate.length > 0 ? (
-          lessonsForDate.map(lesson => (
-            <LessonCard
-              key={lesson.id}
-              lesson={lesson}
-              onPress={() => console.log('Открыть урок:', lesson.id)}
-            />
-          ))
-        ) : (
-          <GlassCard style={styles.emptyCard}>
-            <Text style={styles.emptyText}>📅</Text>
-            <Text style={styles.emptyTitle}>Нет уроков</Text>
-            <Text style={styles.emptySubtitle}>
-              На эту дату уроки не запланированы
-            </Text>
+        {/* Навигация по датам */}
+        {viewMode === 'day' && (
+          <GlassCard style={styles.dateNav}>
+            <TouchableOpacity style={styles.navButton} onPress={goToPreviousDay}>
+              <Ionicons name="chevron-back" size={24} color={Colors.textPrimary} />
+            </TouchableOpacity>
+
+            <View style={styles.dateInfo}>
+              <Text style={styles.dateText}>
+                {selectedDate.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}
+              </Text>
+              <Text style={styles.dayName}>
+                {selectedDate.toLocaleDateString('ru-RU', { weekday: 'long' })}
+              </Text>
+            </View>
+
+            <TouchableOpacity style={styles.navButton} onPress={goToNextDay}>
+              <Ionicons name="chevron-forward" size={24} color={Colors.textPrimary} />
+            </TouchableOpacity>
+
+            <TouchableOpacity style={styles.todayButton} onPress={goToToday}>
+              <LinearGradient
+                colors={Colors.gradients.primary}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.todayButtonGradient}
+              >
+                <Text style={styles.todayButtonText}>Сегодня</Text>
+              </LinearGradient>
+            </TouchableOpacity>
           </GlassCard>
         )}
-      </ScrollView>
+      </View>
+
+      {/* Контент */}
+      {viewMode === 'month' ? (
+        <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
+          <Text style={styles.subtitle}>
+            {selectedDate.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })}
+          </Text>
+
+          {/* Календарь месяца */}
+          <GlassCard style={styles.calendarCard}>
+            <View style={styles.calendar}>
+              {calendarDays.map(({ day, dateObj, isToday, hasLessons }) => (
+                <TouchableOpacity
+                  key={day}
+                  style={[
+                    styles.dayCell,
+                    isToday && styles.todayCell,
+                    formatDate(selectedDate, 'yyyy-MM-dd') === formatDate(dateObj, 'yyyy-MM-dd') && styles.selectedCell,
+                  ]}
+                  onPress={() => {
+                    setSelectedDate(dateObj);
+                    setViewMode('day');
+                  }}
+                >
+                  <Text
+                    style={[
+                      styles.dayText,
+                      (isToday || formatDate(selectedDate, 'yyyy-MM-dd') === formatDate(dateObj, 'yyyy-MM-dd')) && styles.dayTextActive,
+                    ]}
+                  >
+                    {day}
+                  </Text>
+                  {hasLessons && <View style={styles.dot} />}
+                </TouchableOpacity>
+              ))}
+            </View>
+          </GlassCard>
+
+          <Text style={styles.hint}>
+            💡 Нажмите на день, чтобы увидеть расписание
+          </Text>
+        </ScrollView>
+      ) : (
+        <View style={styles.dayView}>
+          <TimeGrid
+            date={selectedDate}
+            lessons={lessonsForDate}
+            onLessonPress={(lesson) => console.log('Открыть урок:', lesson)}
+          />
+        </View>
+      )}
     </View>
   );
 };
@@ -116,18 +221,76 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  scrollView: {
-    flex: 1,
-  },
-  content: {
-    padding: 20,
+  header: {
     paddingTop: 60,
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+    gap: 16,
+  },
+  headerTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   title: {
     fontSize: 32,
     fontWeight: '700' as any,
     color: Colors.textPrimary,
-    marginBottom: 8,
+  },
+  viewModeSwitch: {
+    flexDirection: 'row',
+    backgroundColor: Colors.glassLight + '20',
+    borderRadius: 12,
+    padding: 4,
+  },
+  viewModeButton: {
+    padding: 8,
+    borderRadius: 8,
+  },
+  viewModeButtonActive: {
+    backgroundColor: Colors.primaryIndigo,
+  },
+  dateNav: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    gap: 12,
+  },
+  navButton: {
+    padding: 8,
+  },
+  dateInfo: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  dateText: {
+    fontSize: 18,
+    fontWeight: '700' as any,
+    color: Colors.textPrimary,
+  },
+  dayName: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+    textTransform: 'capitalize',
+  },
+  todayButton: {
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  todayButtonGradient: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  todayButtonText: {
+    fontSize: 14,
+    fontWeight: '600' as any,
+    color: Colors.textPrimary,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  content: {
+    padding: 20,
   },
   subtitle: {
     fontSize: 18,
@@ -137,7 +300,7 @@ const styles = StyleSheet.create({
   },
   calendarCard: {
     padding: 16,
-    marginBottom: 24,
+    marginBottom: 16,
   },
   calendar: {
     flexDirection: 'row',
@@ -173,36 +336,13 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.secondaryGreen,
     marginTop: 2,
   },
-  section: {
-    marginBottom: 16,
-  },
-  sectionTitle: {
-    fontSize: 24,
-    fontWeight: '700' as any,
-    color: Colors.textPrimary,
-    marginBottom: 4,
-  },
-  sectionSubtitle: {
-    fontSize: 14,
-    color: Colors.textSecondary,
-  },
-  emptyCard: {
-    padding: 40,
-    alignItems: 'center',
-  },
-  emptyText: {
-    fontSize: 48,
-    marginBottom: 12,
-  },
-  emptyTitle: {
-    fontSize: 20,
-    fontWeight: '700' as any,
-    color: Colors.textPrimary,
-    marginBottom: 8,
-  },
-  emptySubtitle: {
+  hint: {
     fontSize: 14,
     color: Colors.textSecondary,
     textAlign: 'center',
+  },
+  dayView: {
+    flex: 1,
+    paddingHorizontal: 20,
   },
 });
