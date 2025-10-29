@@ -1,19 +1,74 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '../constants/colors';
 import { FuturisticBackground } from '../components/FuturisticBackground';
 import { GlassCard } from '../components/GlassCard';
-import { StatCard } from '../components/StatCard';
 import { LessonCard } from '../components/LessonCard';
-import { mockStats, getTodayLessons, mockTeacher } from '../utils/mockData';
+import { LessonDetailsModal } from '../components/LessonDetailsModal';
+import { mockLessons, mockStats, mockTeacher, getUpcomingLessons } from '../utils/mockData';
+import { Lesson } from '../types';
 
 export const HomeScreen = () => {
+  const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(null);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [filterStatus, setFilterStatus] = useState<'all' | 'upcoming' | 'completed'>('upcoming');
+
   const currentDate = new Date();
   const greeting = currentDate.getHours() < 12 ? 'Доброе утро' : currentDate.getHours() < 18 ? 'Добрый день' : 'Добрый вечер';
-  const todayLessons = getTodayLessons().slice(0, 3);
   const stats = mockStats;
+
+  // Фильтрация уроков
+  const getFilteredLessons = () => {
+    const now = new Date();
+    
+    switch (filterStatus) {
+      case 'upcoming':
+        return mockLessons
+          .filter(lesson => new Date(lesson.scheduledAt) > now)
+          .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
+          .slice(0, 10);
+      case 'completed':
+        return mockLessons
+          .filter(lesson => lesson.status === 'COMPLETED')
+          .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime())
+          .slice(0, 10);
+      default:
+        return mockLessons
+          .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime())
+          .slice(0, 10);
+    }
+  };
+
+  const filteredLessons = getFilteredLessons();
+
+  const handleLessonPress = (lesson: Lesson) => {
+    setSelectedLesson(lesson);
+    setModalVisible(true);
+  };
+
+  const handleEditLesson = () => {
+    alert('Редактирование урока (в разработке)');
+    setModalVisible(false);
+  };
+
+  const handleDeleteLesson = () => {
+    alert('Урок удалён! (это мок)');
+    setModalVisible(false);
+  };
+
+  const handleChangeStatus = (status: Lesson['status']) => {
+    console.log('Смена статуса на:', status);
+    alert(`Статус изменён на: ${status} (это мок)`);
+    setModalVisible(false);
+  };
+
+  const filterButtons = [
+    { id: 'upcoming', label: 'Предстоящие', icon: 'time' },
+    { id: 'all', label: 'Все', icon: 'list' },
+    { id: 'completed', label: 'Завершённые', icon: 'checkmark-circle' },
+  ];
 
   return (
     <View style={styles.container}>
@@ -23,14 +78,11 @@ export const HomeScreen = () => {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Красивый заголовок с аватаром */}
+        {/* Заголовок с приветствием */}
         <View style={styles.header}>
           <View style={styles.headerText}>
             <Text style={styles.greeting}>{greeting}! 👋</Text>
             <Text style={styles.title}>{mockTeacher.firstName} {mockTeacher.lastName}</Text>
-            <Text style={styles.subtitle}>
-              {currentDate.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}
-            </Text>
           </View>
           <LinearGradient
             colors={Colors.gradients.primary}
@@ -44,132 +96,115 @@ export const HomeScreen = () => {
           </LinearGradient>
         </View>
 
-        {/* Статистика */}
-        <View style={styles.statsSection}>
-          <View style={styles.sectionHeader}>
-            <View>
-              <Text style={styles.sectionTitle}>Статистика</Text>
-              <Text style={styles.sectionSubtitle}>Ваши показатели за сегодня</Text>
+        {/* Мини статистика */}
+        <View style={styles.statsRow}>
+          <GlassCard style={styles.statCard}>
+            <View style={styles.statIcon}>
+              <Ionicons name="calendar" size={20} color={Colors.primaryIndigo} />
             </View>
-            <TouchableOpacity style={styles.seeAllButton}>
-              <Text style={styles.seeAllText}>Подробнее</Text>
-              <Ionicons name="chevron-forward" size={16} color={Colors.primaryIndigo} />
-            </TouchableOpacity>
-          </View>
-          
-          <View style={styles.statsGrid}>
-            <View style={styles.statsRow}>
-              <StatCard
-                icon="calendar"
-                title="Уроков сегодня"
-                value={stats.todayLessons?.toString() || '0'}
-                color={Colors.primaryIndigo}
-              />
-              <StatCard
-                icon="checkmark-circle"
-                title="Завершено"
-                value={stats.completedLessons.toString()}
-                color={Colors.statusCompleted}
-              />
+            <Text style={styles.statValue}>{stats.todayLessons}</Text>
+            <Text style={styles.statLabel}>Сегодня</Text>
+          </GlassCard>
+
+          <GlassCard style={styles.statCard}>
+            <View style={styles.statIcon}>
+              <Ionicons name="checkmark-circle" size={20} color={Colors.statusCompleted} />
             </View>
-            <View style={styles.statsRow}>
-              <StatCard
-                icon="people"
-                title="Студентов"
-                value={stats.activeStudents.toString()}
-                color={Colors.secondaryGreen}
-              />
-              <StatCard
-                icon="cash"
-                title="Доход"
-                value={`₽${(stats.totalEarnings / 1000).toFixed(0)}K`}
-                color={Colors.accentPurple}
-              />
+            <Text style={styles.statValue}>{stats.completedLessons}</Text>
+            <Text style={styles.statLabel}>Завершено</Text>
+          </GlassCard>
+
+          <GlassCard style={styles.statCard}>
+            <View style={styles.statIcon}>
+              <Ionicons name="people" size={20} color={Colors.secondaryGreen} />
             </View>
+            <Text style={styles.statValue}>{stats.activeStudents}</Text>
+            <Text style={styles.statLabel}>Студентов</Text>
+          </GlassCard>
+
+          <GlassCard style={styles.statCard}>
+            <View style={styles.statIcon}>
+              <Ionicons name="cash" size={20} color={Colors.accentPurple} />
+            </View>
+            <Text style={styles.statValue}>₽{(stats.totalEarnings / 1000).toFixed(0)}K</Text>
+            <Text style={styles.statLabel}>Доход</Text>
+          </GlassCard>
+        </View>
+
+        {/* Фильтры */}
+        <View style={styles.filtersSection}>
+          <Text style={styles.sectionTitle}>Мои уроки</Text>
+          <View style={styles.filters}>
+            {filterButtons.map((btn) => (
+              <TouchableOpacity
+                key={btn.id}
+                style={[
+                  styles.filterButton,
+                  filterStatus === btn.id && styles.filterButtonActive,
+                ]}
+                onPress={() => setFilterStatus(btn.id as any)}
+                activeOpacity={0.7}
+              >
+                <Ionicons
+                  name={btn.icon as any}
+                  size={18}
+                  color={filterStatus === btn.id ? Colors.textPrimary : Colors.textSecondary}
+                />
+                <Text
+                  style={[
+                    styles.filterButtonText,
+                    filterStatus === btn.id && styles.filterButtonTextActive,
+                  ]}
+                >
+                  {btn.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
           </View>
         </View>
 
-        {/* Следующий урок - большая карточка */}
-        {todayLessons.length > 0 && (
-          <View style={styles.nextLessonSection}>
-            <View style={styles.sectionHeader}>
-              <View>
-                <Text style={styles.sectionTitle}>Следующий урок</Text>
-                <Text style={styles.sectionSubtitle}>Начало через 15 минут</Text>
-              </View>
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>Скоро</Text>
-              </View>
-            </View>
-            
-            <GlassCard style={styles.nextLessonCard}>
-              <LinearGradient
-                colors={Colors.gradients.primary}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.nextLessonGradient}
-              >
-                <View style={styles.nextLessonHeader}>
-                  <View style={styles.nextLessonIcon}>
-                    <Ionicons name="book" size={28} color={Colors.textPrimary} />
-                  </View>
-                  <View style={styles.nextLessonInfo}>
-                    <Text style={styles.nextLessonSubject}>{todayLessons[0].topic}</Text>
-                    <Text style={styles.nextLessonStudent}>{todayLessons[0].studentName}</Text>
-                  </View>
-                </View>
-                
-                <View style={styles.nextLessonDetails}>
-                  <View style={styles.nextLessonDetail}>
-                    <Ionicons name="time" size={18} color={Colors.textSecondary} />
-                    <Text style={styles.nextLessonDetailText}>
-                      {new Date(todayLessons[0].scheduledAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
-                    </Text>
-                  </View>
-                  <View style={styles.nextLessonDetail}>
-                    <Ionicons name="hourglass" size={18} color={Colors.textSecondary} />
-                    <Text style={styles.nextLessonDetailText}>{todayLessons[0].durationMinutes} мин</Text>
-                  </View>
-                </View>
-
-                <TouchableOpacity style={styles.startLessonButton}>
-                  <Text style={styles.startLessonButtonText}>Начать урок</Text>
-                  <Ionicons name="play" size={20} color={Colors.textPrimary} />
-                </TouchableOpacity>
-              </LinearGradient>
-            </GlassCard>
+        {/* Список уроков */}
+        <View style={styles.lessonsSection}>
+          <View style={styles.lessonHeader}>
+            <Text style={styles.lessonCount}>
+              {filteredLessons.length} {filteredLessons.length === 1 ? 'урок' : 'уроков'}
+            </Text>
           </View>
-        )}
 
-        {/* Ближайшие уроки */}
-        {todayLessons.length > 1 && (
-          <View style={styles.upcomingSection}>
-            <View style={styles.sectionHeader}>
-              <View>
-                <Text style={styles.sectionTitle}>Ближайшие уроки</Text>
-                <Text style={styles.sectionSubtitle}>
-                  Ещё {todayLessons.length - 1} {todayLessons.length - 1 === 1 ? 'урок' : 'урока'}
-                </Text>
-              </View>
-              <TouchableOpacity style={styles.seeAllButton}>
-                <Text style={styles.seeAllText}>Все уроки</Text>
-                <Ionicons name="chevron-forward" size={16} color={Colors.primaryIndigo} />
-              </TouchableOpacity>
-            </View>
-
-            {todayLessons.slice(1).map(lesson => (
+          {filteredLessons.length > 0 ? (
+            filteredLessons.map(lesson => (
               <LessonCard
                 key={lesson.id}
                 lesson={lesson}
-                onPress={() => console.log('Открыть урок:', lesson.id)}
+                onPress={() => handleLessonPress(lesson)}
               />
-            ))}
-          </View>
-        )}
+            ))
+          ) : (
+            <GlassCard style={styles.emptyCard}>
+              <Text style={styles.emptyIcon}>📚</Text>
+              <Text style={styles.emptyTitle}>Уроков нет</Text>
+              <Text style={styles.emptyText}>
+                {filterStatus === 'upcoming' && 'Нет предстоящих уроков'}
+                {filterStatus === 'completed' && 'Нет завершённых уроков'}
+                {filterStatus === 'all' && 'Создайте первый урок в календаре'}
+              </Text>
+            </GlassCard>
+          )}
+        </View>
 
         {/* Пустое место снизу */}
         <View style={styles.bottomSpacer} />
       </ScrollView>
+
+      {/* Модальное окно деталей урока */}
+      <LessonDetailsModal
+        visible={modalVisible}
+        lesson={selectedLesson}
+        onClose={() => setModalVisible(false)}
+        onEdit={handleEditLesson}
+        onDelete={handleDeleteLesson}
+        onChangeStatus={handleChangeStatus}
+      />
     </View>
   );
 };
@@ -191,7 +226,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 32,
+    marginBottom: 24,
   },
   headerText: {
     flex: 1,
@@ -205,12 +240,6 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: '700' as any,
     color: Colors.textPrimary,
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: Colors.textSecondary,
-    textTransform: 'capitalize',
   },
   avatar: {
     width: 60,
@@ -226,131 +255,111 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
   },
 
-  // Секции
-  statsSection: {
+  // Статистика
+  statsRow: {
+    flexDirection: 'row',
+    gap: 12,
     marginBottom: 32,
   },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  statCard: {
+    flex: 1,
     alignItems: 'center',
-    marginBottom: 16,
+    paddingVertical: 16,
+    paddingHorizontal: 8,
+    gap: 4,
+  },
+  statIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  statValue: {
+    fontSize: 18,
+    fontWeight: '800' as any,
+    color: Colors.textPrimary,
+  },
+  statLabel: {
+    fontSize: 10,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+  },
+
+  // Фильтры
+  filtersSection: {
+    marginBottom: 24,
   },
   sectionTitle: {
     fontSize: 22,
     fontWeight: '700' as any,
     color: Colors.textPrimary,
-    marginBottom: 2,
-  },
-  sectionSubtitle: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-  },
-  seeAllButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  seeAllText: {
-    fontSize: 14,
-    fontWeight: '600' as any,
-    color: Colors.primaryIndigo,
-  },
-
-  // Статистика
-  statsGrid: {
-    gap: 12,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-
-  // Следующий урок
-  nextLessonSection: {
-    marginBottom: 32,
-  },
-  badge: {
-    backgroundColor: Colors.statusActive + '33',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-  },
-  badgeText: {
-    fontSize: 12,
-    fontWeight: '600' as any,
-    color: Colors.statusActive,
-  },
-  nextLessonCard: {
-    overflow: 'hidden',
-  },
-  nextLessonGradient: {
-    padding: 20,
-  },
-  nextLessonHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
     marginBottom: 16,
-    gap: 16,
   },
-  nextLessonIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: Colors.glassLight + '40',
+  filters: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  filterButton: {
+    flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
   },
-  nextLessonInfo: {
-    flex: 1,
+  filterButtonActive: {
+    backgroundColor: Colors.primaryIndigo,
   },
-  nextLessonSubject: {
-    fontSize: 20,
+  filterButtonText: {
+    fontSize: 13,
+    fontWeight: '600' as any,
+    color: Colors.textSecondary,
+  },
+  filterButtonTextActive: {
+    color: Colors.textPrimary,
+  },
+
+  // Уроки
+  lessonsSection: {
+    marginBottom: 20,
+  },
+  lessonHeader: {
+    marginBottom: 12,
+  },
+  lessonCount: {
+    fontSize: 14,
+    fontWeight: '600' as any,
+    color: Colors.textSecondary,
+  },
+
+  // Empty state
+  emptyCard: {
+    padding: 40,
+    alignItems: 'center',
+  },
+  emptyIcon: {
+    fontSize: 48,
+    marginBottom: 12,
+  },
+  emptyTitle: {
+    fontSize: 18,
     fontWeight: '700' as any,
     color: Colors.textPrimary,
-    marginBottom: 4,
+    marginBottom: 8,
   },
-  nextLessonStudent: {
-    fontSize: 15,
-    color: Colors.textSecondary,
-  },
-  nextLessonDetails: {
-    flexDirection: 'row',
-    gap: 20,
-    marginBottom: 20,
-  },
-  nextLessonDetail: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  nextLessonDetailText: {
+  emptyText: {
     fontSize: 14,
-    fontWeight: '600' as any,
     color: Colors.textSecondary,
-  },
-  startLessonButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Colors.textPrimary + '20',
-    paddingVertical: 14,
-    borderRadius: 12,
-    gap: 8,
-  },
-  startLessonButtonText: {
-    fontSize: 16,
-    fontWeight: '600' as any,
-    color: Colors.textPrimary,
-  },
-
-  // Ближайшие уроки
-  upcomingSection: {
-    marginBottom: 20,
+    textAlign: 'center',
   },
   
   bottomSpacer: {
     height: 20,
   },
 });
-

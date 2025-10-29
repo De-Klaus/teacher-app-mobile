@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, StatusBar } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { HomeScreen } from './src/screens/HomeScreen';
+import { CalendarScreen } from './src/screens/CalendarScreen';
 import { StudentsScreen } from './src/screens/StudentsScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { Colors } from './src/constants/colors';
@@ -13,6 +14,8 @@ export default function App() {
     switch (activeTab) {
       case 'home':
         return <HomeScreen />;
+      case 'calendar':
+        return <CalendarScreen />;
       case 'students':
         return <StudentsScreen />;
       case 'profile':
@@ -48,6 +51,26 @@ export default function App() {
             ]}
           >
             Главная
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.tab}
+          onPress={() => setActiveTab('calendar')}
+          activeOpacity={0.7}
+        >
+          <Ionicons
+            name={activeTab === 'calendar' ? 'calendar' : 'calendar-outline'}
+            size={24}
+            color={activeTab === 'calendar' ? Colors.primaryIndigo : Colors.textSecondary}
+          />
+          <Text
+            style={[
+              styles.tabLabel,
+              activeTab === 'calendar' && styles.tabLabelActive,
+            ]}
+          >
+            Календарь
           </Text>
         </TouchableOpacity>
 
