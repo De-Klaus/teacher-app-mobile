@@ -49,7 +49,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
     try {
       const response = await authService.signIn({ email, password });
-      onLoginSuccess(response.user);
+      const profile = await authService.fetchCurrentUserFromToken();
+      onLoginSuccess(profile || response.user);
     } catch (error) {
       Alert.alert(
         'Ошибка входа', 
@@ -70,7 +71,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         email: 'teacher@example.com', 
         password: 'password123' 
       });
-      onLoginSuccess(response.user);
+      const profile = await authService.fetchCurrentUserFromToken();
+      onLoginSuccess(profile || response.user);
     } catch (error) {
       Alert.alert('Ошибка', 'Не удалось войти');
     } finally {
@@ -82,7 +84,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     setIsLoading(true);
     try {
       const response = await authService.signInWithGoogle();
-      onLoginSuccess(response.user);
+      const profile = await authService.fetchCurrentUserFromToken();
+      onLoginSuccess(profile || response.user);
     } catch (error) {
       Alert.alert('Ошибка', 'Не удалось войти через Google');
     } finally {

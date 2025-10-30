@@ -9,6 +9,7 @@ import {
   User 
 } from '../types';
 import { apiGetJson, apiPostJson, ApiError } from '../config/api';
+import { getUserByEmail } from './userService';
 
 // Mock пользователи
 const mockUsers = [
@@ -157,6 +158,49 @@ class AuthService {
    */
   isAuthenticated(): boolean {
     return !!currentToken;
+  }
+
+  /**
+   * Извлечь email из JWT (payload.claims.email)
+   */
+  getEmailFromToken(token?: string): string | null {
+    try {
+      const t = (token || currentToken || '').split('.')[1];
+      if (!t) return null;
+      const payload = JSON.parse(Buffer.from(t, 'base64').toString('utf8'));
+      return payload?.email || null;
+    } catch {
+      try {
+        // Fallback for RN without Buffer polyfill
+        const t = (token || currentToken || '').split('.')[1];
+        if (!t) return null;
+        const decoded = global.atob ? global.atob(t) : atob(t);
+        const payload = JSON.parse(decoded);
+        return payload?.email || null;
+      } catch {
+        return null;
+      }
+    }
+  }
+
+  /**
+   * Загрузить профиль текущего пользователя по email из токена
+   */
+  async fetchCurrentUserFromToken(): Promise<User | null> {
+    const email = this.getEmailFromToken();
+    if (!email) return null;
+    const dto = await getUserByEmail(email, currentToken);
+    const roles = dto.roles || [];
+    const role = (roles[0] || 'TEACHER') as User['role'];
+    return {
+      id: dto.userId,
+      userId: undefined,
+      email: dto.email,
+      firstName: dto.firstName,
+      lastName: dto.lastName,
+      role,
+      roles,
+    } as User;
   }
 }
 

@@ -57,13 +57,13 @@ export default function App() {
   const renderMainScreen = () => {
     switch (activeTab) {
       case 'home':
-        return <HomeScreen />;
+        return <HomeScreen currentUser={currentUser!} />;
       case 'calendar':
         return <CalendarScreen />;
       case 'students':
         return <StudentsScreen />;
       case 'profile':
-        return <ProfileScreen onLogout={handleLogout} />;
+        return <ProfileScreen currentUser={currentUser!} onLogout={handleLogout} />;
       default:
         return <HomeScreen />;
     }

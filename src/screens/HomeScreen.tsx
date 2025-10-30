@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -7,23 +7,50 @@ import { FuturisticBackground } from '../components/FuturisticBackground';
 import { GlassCard } from '../components/GlassCard';
 import { LessonCard } from '../components/LessonCard';
 import { LessonDetailsModal } from '../components/LessonDetailsModal';
-import { mockStats, mockTeacher } from '../utils/mockData';
-import { Lesson } from '../types';
+import { Lesson, User } from '../types';
 import { getAllLessons, LessonDto } from '../services/lessonsService';
+import { getTeacherByUserId, getStudentsByTeacherId, TeacherDto } from '../services/teacherService';
+import { authService } from '../services/authService';
 
-export const HomeScreen = () => {
+interface HomeScreenProps {
+  currentUser: User;
+}
+
+export const HomeScreen: React.FC<HomeScreenProps> = ({ currentUser }) => {
   const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [filterStatus, setFilterStatus] = useState<'all' | 'upcoming' | 'completed'>('upcoming');
   const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [teacher, setTeacher] = useState<TeacherDto | null>(null);
+  const [studentsCount, setStudentsCount] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [statsPopupVisible, setStatsPopupVisible] = useState(false);
+  const [statsPopupTitle, setStatsPopupTitle] = useState('');
+  const [statsPopupValue, setStatsPopupValue] = useState('');
+  const [anchorRect, setAnchorRect] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
+
+  // refs для карточек статистики
+  const todayRef = useRef<View>(null);
+  const completedRef = useRef<View>(null);
+  const studentsRef = useRef<View>(null);
+  const earningsRef = useRef<View>(null);
 
   const currentDate = new Date();
   const greeting = currentDate.getHours() < 12 ? 'Доброе утро' : currentDate.getHours() < 18 ? 'Добрый день' : 'Добрый вечер';
-  const stats = mockStats;
+  // Реальные статистики на основе уроков
+  const stats = useMemo(() => {
+    const todayStr = new Date().toISOString().split('T')[0];
+    const todayLessons = lessons.filter(l => new Date(l.scheduledAt).toISOString().split('T')[0] === todayStr).length;
+    const completedLessons = lessons.filter(l => l.status === 'COMPLETED').length;
+    const activeStudents = studentsCount;
+    const totalEarnings = lessons
+      .filter(l => l.status === 'COMPLETED')
+      .reduce((sum, l) => sum + (typeof l.price === 'number' ? l.price : 0), 0);
+    return { todayLessons, completedLessons, activeStudents, totalEarnings };
+  }, [lessons, studentsCount]);
 
-  // Загрузка уроков
+  // Загрузка уроков и студентов
   useEffect(() => {
     let mounted = true;
     const load = async () => {
@@ -48,6 +75,13 @@ export const HomeScreen = () => {
           } as Lesson;
         });
         if (mounted) setLessons(mapped);
+
+        const t = await getTeacherByUserId(currentUser.id, authService.getCurrentToken());
+        if (mounted) setTeacher(t);
+        if (t?.id != null) {
+          const students = await getStudentsByTeacherId(t.id, authService.getCurrentToken());
+          if (mounted) setStudentsCount(students.length);
+        }
       } catch (e: any) {
         if (mounted) setError(e?.message || 'Не удалось загрузить уроки');
       } finally {
@@ -81,6 +115,24 @@ export const HomeScreen = () => {
   };
 
   const filteredLessons = getFilteredLessons();
+
+  const openStatsPopup = (title: string, value: number, isCurrency = false, ref?: React.RefObject<View>) => {
+    setStatsPopupTitle(title);
+    const text = isCurrency
+      ? `₽${Math.round(value).toLocaleString('ru-RU')}`
+      : `${value.toLocaleString('ru-RU')}`;
+    setStatsPopupValue(text);
+    if (ref?.current && 'measureInWindow' in ref.current) {
+      // @ts-ignore measureInWindow exists on native views
+      ref.current.measureInWindow((x: number, y: number, width: number, height: number) => {
+        setAnchorRect({ x, y, width, height });
+        setStatsPopupVisible(true);
+      });
+    } else {
+      setAnchorRect(null);
+      setStatsPopupVisible(true);
+    }
+  };
 
   const handleLessonPress = (lesson: Lesson) => {
     setSelectedLesson(lesson);
@@ -121,7 +173,7 @@ export const HomeScreen = () => {
         <View style={styles.header}>
           <View style={styles.headerText}>
             <Text style={styles.greeting}>{greeting}! 👋</Text>
-            <Text style={styles.title}>{mockTeacher.firstName} {mockTeacher.lastName}</Text>
+            <Text style={styles.title}>{currentUser.firstName} {currentUser.lastName}</Text>
           </View>
           <LinearGradient
             colors={Colors.gradients.primary}
@@ -130,44 +182,100 @@ export const HomeScreen = () => {
             style={styles.avatar}
           >
             <Text style={styles.avatarText}>
-              {mockTeacher.firstName[0]}{mockTeacher.lastName[0]}
+              {(currentUser.firstName?.[0] || '?')}{(currentUser.lastName?.[0] || '')}
             </Text>
           </LinearGradient>
         </View>
 
         {/* Мини статистика */}
         <View style={styles.statsRow}>
-          <GlassCard style={styles.statCard}>
-            <View style={styles.statIcon}>
-              <Ionicons name="calendar" size={20} color={Colors.primaryIndigo} />
-            </View>
-            <Text style={styles.statValue}>{stats.todayLessons}</Text>
-            <Text style={styles.statLabel}>Сегодня</Text>
-          </GlassCard>
+          {(String(stats.todayLessons).length > 2 ? (
+            <TouchableOpacity style={{ flex: 1 }} activeOpacity={0.85} onPress={() => openStatsPopup('Уроков сегодня', stats.todayLessons, false, todayRef)}>
+              <GlassCard style={styles.statCard}>
+                <View style={styles.statIcon}>
+                  <Ionicons name="calendar" size={20} color={Colors.primaryIndigo} />
+                </View>
+                <View ref={todayRef} collapsable={false}>
+                  <Text style={styles.statValue}>•••</Text>
+                </View>
+                <Text style={styles.statLabel}>Сегодня</Text>
+              </GlassCard>
+            </TouchableOpacity>
+          ) : (
+            <GlassCard style={styles.statCard}>
+              <View style={styles.statIcon}>
+                <Ionicons name="calendar" size={20} color={Colors.primaryIndigo} />
+              </View>
+              <Text style={styles.statValue}>{stats.todayLessons}</Text>
+              <Text style={styles.statLabel}>Сегодня</Text>
+            </GlassCard>
+          ))}
 
-          <GlassCard style={styles.statCard}>
-            <View style={styles.statIcon}>
-              <Ionicons name="checkmark-circle" size={20} color={Colors.statusCompleted} />
-            </View>
-            <Text style={styles.statValue}>{stats.completedLessons}</Text>
-            <Text style={styles.statLabel}>Завершено</Text>
-          </GlassCard>
+          {(String(stats.completedLessons).length > 2 ? (
+            <TouchableOpacity style={{ flex: 1 }} activeOpacity={0.85} onPress={() => openStatsPopup('Завершено', stats.completedLessons, false, completedRef)}>
+              <GlassCard style={styles.statCard}>
+                <View style={styles.statIcon}>
+                  <Ionicons name="checkmark-circle" size={20} color={Colors.statusCompleted} />
+                </View>
+                <View ref={completedRef} collapsable={false}>
+                  <Text style={styles.statValue}>•••</Text>
+                </View>
+                <Text style={styles.statLabel}>Завершено</Text>
+              </GlassCard>
+            </TouchableOpacity>
+          ) : (
+            <GlassCard style={styles.statCard}>
+              <View style={styles.statIcon}>
+                <Ionicons name="checkmark-circle" size={20} color={Colors.statusCompleted} />
+              </View>
+              <Text style={styles.statValue}>{stats.completedLessons}</Text>
+              <Text style={styles.statLabel}>Завершено</Text>
+            </GlassCard>
+          ))}
 
-          <GlassCard style={styles.statCard}>
-            <View style={styles.statIcon}>
-              <Ionicons name="people" size={20} color={Colors.secondaryGreen} />
-            </View>
-            <Text style={styles.statValue}>{stats.activeStudents}</Text>
-            <Text style={styles.statLabel}>Студентов</Text>
-          </GlassCard>
+          {(String(stats.activeStudents).length > 2 ? (
+            <TouchableOpacity style={{ flex: 1 }} activeOpacity={0.85} onPress={() => openStatsPopup('Студентов', stats.activeStudents, false, studentsRef)}>
+              <GlassCard style={styles.statCard}>
+                <View style={styles.statIcon}>
+                  <Ionicons name="people" size={20} color={Colors.secondaryGreen} />
+                </View>
+                <View ref={studentsRef} collapsable={false}>
+                  <Text style={styles.statValue}>•••</Text>
+                </View>
+                <Text style={styles.statLabel}>Студентов</Text>
+              </GlassCard>
+            </TouchableOpacity>
+          ) : (
+            <GlassCard style={styles.statCard}>
+              <View style={styles.statIcon}>
+                <Ionicons name="people" size={20} color={Colors.secondaryGreen} />
+              </View>
+              <Text style={styles.statValue}>{stats.activeStudents}</Text>
+              <Text style={styles.statLabel}>Студентов</Text>
+            </GlassCard>
+          ))}
 
-          <GlassCard style={styles.statCard}>
-            <View style={styles.statIcon}>
-              <Ionicons name="cash" size={20} color={Colors.accentPurple} />
-            </View>
-            <Text style={styles.statValue}>₽{(stats.totalEarnings / 1000).toFixed(0)}K</Text>
-            <Text style={styles.statLabel}>Доход</Text>
-          </GlassCard>
+          {(String(Math.round(stats.totalEarnings)).length > 2 ? (
+            <TouchableOpacity style={{ flex: 1 }} activeOpacity={0.85} onPress={() => openStatsPopup('Доход', stats.totalEarnings, true, earningsRef)}>
+              <GlassCard style={styles.statCard}>
+                <View style={styles.statIcon}>
+                  <Ionicons name="cash" size={20} color={Colors.accentPurple} />
+                </View>
+                <View ref={earningsRef} collapsable={false}>
+                  <Text style={styles.statValue}>•••</Text>
+                </View>
+                <Text style={styles.statLabel}>Доход</Text>
+              </GlassCard>
+            </TouchableOpacity>
+          ) : (
+            <GlassCard style={styles.statCard}>
+              <View style={styles.statIcon}>
+                <Ionicons name="cash" size={20} color={Colors.accentPurple} />
+              </View>
+              <Text style={styles.statValue}>₽{Math.round(stats.totalEarnings)}</Text>
+              <Text style={styles.statLabel}>Доход</Text>
+            </GlassCard>
+          ))}
         </View>
 
         {/* Фильтры */}
@@ -238,6 +346,18 @@ export const HomeScreen = () => {
         {/* Пустое место снизу */}
         <View style={styles.bottomSpacer} />
       </ScrollView>
+
+      {/* Popup детального значения статистики (позиционирование над карточкой) */}
+      {statsPopupVisible && (
+        <TouchableOpacity style={styles.absoluteOverlay} activeOpacity={1} onPress={() => setStatsPopupVisible(false)}>
+          <View style={styles.centerContainer}>
+            <View style={styles.popupCard}>
+              <Text style={styles.popupTitle}>{statsPopupTitle}</Text>
+              <Text style={styles.popupValue}>{statsPopupValue}</Text>
+            </View>
+          </View>
+        </TouchableOpacity>
+      )}
 
       {/* Модальное окно деталей урока */}
       <LessonDetailsModal
@@ -404,5 +524,33 @@ const styles = StyleSheet.create({
   
   bottomSpacer: {
     height: 20,
+  },
+
+  // Popup
+  absoluteOverlay: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  centerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  popupCard: {
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+    padding: 20,
+    alignItems: 'center',
+  },
+  popupTitle: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+    marginBottom: 8,
+  },
+  popupValue: {
+    fontSize: 28,
+    fontWeight: '800' as any,
+    color: Colors.textPrimary,
   },
 });

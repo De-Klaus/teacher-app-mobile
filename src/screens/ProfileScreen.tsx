@@ -5,20 +5,88 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '../constants/colors';
 import { FuturisticBackground } from '../components/FuturisticBackground';
 import { GlassCard } from '../components/GlassCard';
-import { mockTeacher, mockStats } from '../utils/mockData';
+import { getAllLessons, LessonDto } from '../services/lessonsService';
+import { getTeacherByUserId, getStudentsByTeacherId, TeacherDto } from '../services/teacherService';
+import { authService } from '../services/authService';
+import { Lesson, User } from '../types';
 
 interface ProfileScreenProps {
+  currentUser: User;
   onLogout?: () => void;
 }
 
-export const ProfileScreen: React.FC<ProfileScreenProps> = ({ onLogout }) => {
-  const teacher = mockTeacher;
+export const ProfileScreen: React.FC<ProfileScreenProps> = ({ currentUser, onLogout }) => {
+  const [lessons, setLessons] = React.useState<Lesson[]>([]);
+  const [teacher, setTeacher] = React.useState<TeacherDto | null>(null);
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const page = await getAllLessons(0, 200);
+        const mapped: Lesson[] = (page.content || []).map((l: LessonDto) => {
+          const statusName = (l.status?.name || 'SCHEDULED').toUpperCase();
+          const normalizedStatus = statusName === 'CANCELED' ? 'CANCELLED' : (statusName as Lesson['status']);
+          return {
+            id: String(l.id),
+            lessonId: l.id,
+            topic: l.topic,
+            scheduledAt: l.scheduledAt,
+            durationMinutes: l.durationMinutes,
+            status: normalizedStatus,
+            studentName: l.studentName || '',
+            price: typeof l.price === 'number' ? l.price : 0,
+            studentId: '',
+            teacherId: '',
+          } as Lesson;
+        });
+        if (mounted) setLessons(mapped);
+        // Teacher profile by userId
+        const t = await getTeacherByUserId(currentUser.id, authService.getCurrentToken());
+        if (mounted) setTeacher(t);
+      } catch (e: any) {
+        if (mounted) setError(e?.message || 'Не удалось загрузить данные');
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+    load();
+    return () => { mounted = false; };
+  }, []);
+
+  const [studentsCount, setStudentsCount] = React.useState<number>(0);
+
+  React.useEffect(() => {
+    let mounted = true;
+    const loadStudents = async () => {
+      if (teacher?.id != null) {
+        try {
+          const students = await getStudentsByTeacherId(teacher.id, authService.getCurrentToken());
+          if (mounted) setStudentsCount(students.length);
+        } catch {}
+      }
+    };
+    loadStudents();
+    return () => { mounted = false; };
+  }, [teacher]);
+
+  const computed = React.useMemo(() => {
+    const completed = lessons.filter(l => l.status === 'COMPLETED');
+    const completedLessons = completed.length;
+    const activeStudents = studentsCount;
+    const hoursTaught = Math.round(completed.reduce((sum, l) => sum + (l.durationMinutes || 0), 0) / 60);
+    return { completedLessons, activeStudents, hoursTaught };
+  }, [lessons, studentsCount]);
 
   const stats = [
-    { label: 'Уроков проведено', value: mockStats.completedLessons.toString(), icon: 'checkmark-circle' },
-    { label: 'Активных студентов', value: mockStats.activeStudents.toString(), icon: 'people' },
-    { label: 'Часов обучения', value: Math.floor(mockStats.completedLessons * 1.2).toString(), icon: 'time' },
-    { label: 'Рейтинг', value: '4.9', icon: 'star' },
+    { label: 'Уроков проведено', value: String(computed.completedLessons), icon: 'checkmark-circle' },
+    { label: 'Активных студентов', value: String(computed.activeStudents), icon: 'people' },
+    { label: 'Часов обучения', value: String(computed.hoursTaught), icon: 'time' },
+    { label: 'Рейтинг', value: '—', icon: 'star' },
   ];
 
   const menuItems = [
@@ -60,14 +128,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ onLogout }) => {
               style={styles.avatar}
             >
               <Text style={styles.avatarText}>
-                {teacher.firstName[0]}{teacher.lastName[0]}
+                {(currentUser.firstName?.[0] || '?')}{(currentUser.lastName?.[0] || '')}
               </Text>
             </LinearGradient>
             
             <Text style={styles.name}>
-              {teacher.firstName} {teacher.lastName}
+              {(teacher?.firstName || currentUser.firstName)} {(teacher?.lastName || currentUser.lastName)}
             </Text>
-            <Text style={styles.specialization}>{teacher.specialization}</Text>
+            <Text style={styles.specialization}>{teacher?.subject || '—'}</Text>
             
             <View style={styles.badge}>
               <Ionicons name="shield-checkmark" size={14} color={Colors.secondaryGreen} />
@@ -86,7 +154,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ onLogout }) => {
               </View>
               <View style={styles.contactInfo}>
                 <Text style={styles.contactLabel}>Email</Text>
-                <Text style={styles.contactText}>{teacher.email}</Text>
+                <Text style={styles.contactText}>{currentUser.email}</Text>
               </View>
               <Ionicons name="chevron-forward" size={20} color={Colors.textSecondary} />
             </View>
@@ -98,7 +166,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ onLogout }) => {
               </View>
               <View style={styles.contactInfo}>
                 <Text style={styles.contactLabel}>Телефон</Text>
-                <Text style={styles.contactText}>{teacher.phoneNumber}</Text>
+                <Text style={styles.contactText}>{teacher?.timeZone || '—'}</Text>
               </View>
               <Ionicons name="chevron-forward" size={20} color={Colors.textSecondary} />
             </View>
@@ -110,7 +178,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ onLogout }) => {
               </View>
               <View style={styles.contactInfo}>
                 <Text style={styles.contactLabel}>Город</Text>
-                <Text style={styles.contactText}>{teacher.city}</Text>
+                <Text style={styles.contactText}>—</Text>
               </View>
               <Ionicons name="chevron-forward" size={20} color={Colors.textSecondary} />
             </View>
