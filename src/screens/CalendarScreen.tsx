@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useRef, useMemo, useCallback, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, PanResponder, Animated, Dimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -9,8 +9,9 @@ import { WeekGrid } from '../components/WeekGrid';
 import { MonthGrid } from '../components/MonthGrid';
 import { LessonDetailsModal } from '../components/LessonDetailsModal';
 import { CreateLessonModal, LessonFormData } from '../components/CreateLessonModal';
-import { mockLessons, mockStudents } from '../utils/mockData';
+import { mockStudents } from '../utils/mockData';
 import { Lesson } from '../types';
+import { getAllLessons, LessonDto } from '../services/lessonsService';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -33,6 +34,44 @@ export const CalendarScreen = () => {
   const [detailsModalVisible, setDetailsModalVisible] = useState(false);
   const [createModalVisible, setCreateModalVisible] = useState(false);
   const [selectedHour, setSelectedHour] = useState<number>(10);
+  const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Загрузка уроков из API
+  useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const page = await getAllLessons(0, 200);
+        const mapped: Lesson[] = (page.content || []).map((l: LessonDto) => {
+          const statusName = (l.status?.name || 'SCHEDULED').toUpperCase();
+          const normalizedStatus = statusName === 'CANCELED' ? 'CANCELLED' : (statusName as Lesson['status']);
+          return {
+            id: String(l.id),
+            lessonId: l.id,
+            topic: l.topic,
+            scheduledAt: l.scheduledAt,
+            durationMinutes: l.durationMinutes,
+            status: normalizedStatus,
+            studentName: l.studentName || '',
+            price: typeof l.price === 'number' ? l.price : 0,
+            studentId: '',
+            teacherId: '',
+          } as Lesson;
+        });
+        if (mounted) setLessons(mapped);
+      } catch (e: any) {
+        if (mounted) setError(e?.message || 'Не удалось загрузить уроки');
+      } finally {
+        if (mounted) setIsLoading(false);
+      }
+    };
+    load();
+    return () => { mounted = false; };
+  }, []);
 
   // Анимация свайпа
   const translateX = useRef(new Animated.Value(0)).current;
@@ -187,7 +226,7 @@ export const CalendarScreen = () => {
 
   // Для дня
   const selectedDateStr = selectedDate.toISOString().split('T')[0];
-  const lessonsForDate = mockLessons
+  const lessonsForDate = lessons
     .filter(lesson => {
       const lessonDate = new Date(lesson.scheduledAt).toISOString().split('T')[0];
       return lessonDate === selectedDateStr;
@@ -197,7 +236,7 @@ export const CalendarScreen = () => {
   // Для недели
   const weekDates = getWeekDates();
   const weekDateStrs = weekDates.map(d => d.toISOString().split('T')[0]);
-  const lessonsForWeek = mockLessons
+  const lessonsForWeek = lessons
     .filter(lesson => {
       const lessonDate = new Date(lesson.scheduledAt).toISOString().split('T')[0];
       return weekDateStrs.includes(lessonDate);
@@ -205,7 +244,7 @@ export const CalendarScreen = () => {
     .map(prepareLesson);
 
   // Для месяца
-  const lessonsForMonth = mockLessons
+  const lessonsForMonth = lessons
     .filter(lesson => {
       const lessonDate = new Date(lesson.scheduledAt);
       return lessonDate.getFullYear() === selectedDate.getFullYear() &&
@@ -215,7 +254,7 @@ export const CalendarScreen = () => {
 
   // Открыть детали урока
   const handleLessonPress = (lessonBlock: any) => {
-    const lesson = mockLessons.find(l => l.id === lessonBlock.id);
+    const lesson = lessons.find(l => l.id === lessonBlock.id);
     if (lesson) {
       setSelectedLesson(lesson);
       setDetailsModalVisible(true);
