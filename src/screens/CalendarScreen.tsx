@@ -9,7 +9,8 @@ import { WeekGrid } from '../components/WeekGrid';
 import { MonthGrid } from '../components/MonthGrid';
 import { LessonDetailsModal } from '../components/LessonDetailsModal';
 import { CreateLessonModal, LessonFormData } from '../components/CreateLessonModal';
-import { mockStudents } from '../utils/mockData';
+import { getTeacherByUserId, getStudentsByTeacherId, StudentDto } from '../services/teacherService';
+import { authService } from '../services/authService';
 import { Lesson } from '../types';
 import { getAllLessons, LessonDto } from '../services/lessonsService';
 
@@ -37,6 +38,7 @@ export const CalendarScreen = () => {
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [students, setStudents] = useState<StudentDto[]>([]);
 
   // Загрузка уроков из API
   useEffect(() => {
@@ -63,6 +65,15 @@ export const CalendarScreen = () => {
           } as Lesson;
         });
         if (mounted) setLessons(mapped);
+        // load students by teacher id
+        const current = await authService.fetchCurrentUserFromToken();
+        if (current) {
+          const t = await getTeacherByUserId(current.id, authService.getCurrentToken());
+          if (t?.id != null && mounted) {
+            const list = await getStudentsByTeacherId(t.id, authService.getCurrentToken());
+            if (mounted) setStudents(list);
+          }
+        }
       } catch (e: any) {
         if (mounted) setError(e?.message || 'Не удалось загрузить уроки');
       } finally {
@@ -462,7 +473,21 @@ export const CalendarScreen = () => {
         visible={createModalVisible}
         onClose={() => setCreateModalVisible(false)}
         onSave={handleCreateLesson}
-        students={mockStudents}
+        students={students.map(s => ({
+          id: String(s.id),
+          studentId: Number(s.id),
+          userId: String(s.userId),
+          firstName: s.firstName,
+          lastName: s.lastName,
+          middleName: '',
+          birthDate: (s as any).birthDate || '',
+          phoneNumber: (s as any).phoneNumber || '',
+          city: (s as any).city || '',
+          timeZone: (s as any).timeZone || '',
+          grade: (s as any).grade || 0,
+          school: (s as any).school || '',
+          status: ((s as any).status || 'ACTIVE'),
+        }))}
         selectedDate={selectedDate}
         selectedHour={selectedHour}
       />

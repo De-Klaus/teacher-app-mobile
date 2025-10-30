@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -6,32 +6,61 @@ import { Colors } from '../constants/colors';
 import { FuturisticBackground } from '../components/FuturisticBackground';
 import { GlassCard } from '../components/GlassCard';
 import { StudentCard } from '../components/StudentCard';
-import { mockStudents } from '../utils/mockData';
+import { getTeacherByUserId, getStudentsByTeacherId, StudentDto } from '../services/teacherService';
+import { authService } from '../services/authService';
 
 export const StudentsScreen = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'active' | 'inactive'>('all');
+  const [students, setStudents] = useState<StudentDto[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const current = await authService.fetchCurrentUserFromToken();
+        if (!current) throw new Error('Нет пользователя');
+        const teacher = await getTeacherByUserId(current.id, authService.getCurrentToken());
+        if (teacher?.id != null) {
+          const list = await getStudentsByTeacherId(teacher.id, authService.getCurrentToken());
+          if (mounted) setStudents(list);
+        } else {
+          if (mounted) setStudents([]);
+        }
+      } catch (e: any) {
+        if (mounted) setError(e?.message || 'Не удалось загрузить студентов');
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+    load();
+    return () => { mounted = false; };
+  }, []);
 
   // Фильтруем студентов
-  const filteredStudents = (mockStudents || []).filter(student => {
+  const filteredStudents = (students || []).filter(student => {
     const matchesSearch = `${student.firstName} ${student.lastName}`
       .toLowerCase()
       .includes(searchQuery.toLowerCase());
     
     const matchesFilter = 
       filterType === 'all' ? true :
-      filterType === 'active' ? student.status === 'ACTIVE' :
-      student.status === 'INACTIVE';
+      filterType === 'active' ? (student as any).status === 'ACTIVE' :
+      (student as any).status === 'INACTIVE';
     
     return matchesSearch && matchesFilter;
   });
 
   // Статистика
-  const stats = {
-    total: (mockStudents || []).length,
-    active: (mockStudents || []).filter(s => s.status === 'ACTIVE').length,
-    thisMonth: 8,
-  };
+  const stats = useMemo(() => {
+    const total = (students || []).length;
+    const active = (students || []).filter(s => (s as any).status === 'ACTIVE').length;
+    return { total, active, thisMonth: 8 };
+  }, [students]);
 
   const filterButtons = [
     { id: 'all', label: 'Все', count: stats.total },
@@ -138,15 +167,33 @@ export const StudentsScreen = () => {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
         >
-          {filteredStudents && filteredStudents.length > 0 ? (
+          {loading ? (
+            <GlassCard style={styles.emptyCard}><Text style={styles.emptySubtitle}>Загрузка...</Text></GlassCard>
+          ) : error ? (
+            <GlassCard style={styles.emptyCard}><Text style={styles.emptySubtitle}>{error}</Text></GlassCard>
+          ) : filteredStudents && filteredStudents.length > 0 ? (
             <>
               <Text style={styles.listHeader}>
                 {filteredStudents.length} {filteredStudents.length === 1 ? 'студент' : 'студентов'}
               </Text>
               {filteredStudents.map(student => (
                 <StudentCard
-                  key={student.id}
-                  student={student}
+                  key={String(student.id)}
+                  student={{
+                    id: String(student.id),
+                    studentId: Number(student.id),
+                    userId: String(student.userId),
+                    firstName: student.firstName,
+                    lastName: student.lastName,
+                    middleName: '',
+                    birthDate: (student as any).birthDate || '',
+                    phoneNumber: (student as any).phoneNumber || '',
+                    city: (student as any).city || '',
+                    timeZone: (student as any).timeZone || '',
+                    grade: (student as any).grade || 0,
+                    school: (student as any).school || '',
+                    status: ((student as any).status || 'ACTIVE'),
+                  }}
                   onPress={() => console.log('Open student:', student.id)}
                 />
               ))}
