@@ -189,6 +189,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               </LinearGradient>
             </TouchableOpacity>
 
+          {/* Google вход (мок) */}
+          <TouchableOpacity
+            style={styles.googleButton}
+            onPress={handleGoogleLogin}
+            disabled={isLoading}
+            activeOpacity={0.85}
+          >
+            <Ionicons name="logo-google" size={16} color={Colors.textPrimary} />
+            <Text style={styles.googleText}>Войти через Google</Text>
+          </TouchableOpacity>
+
             {/* Быстрый вход (для демо) */}
             <TouchableOpacity
               style={styles.quickLoginButton}
@@ -200,24 +211,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             </TouchableOpacity>
           </GlassCard>
 
-          {/* Регистрация */}
+        {/* Регистрация */}
           <View style={styles.registerSection}>
             <Text style={styles.registerQuestion}>Нет аккаунта?</Text>
             <TouchableOpacity onPress={onNavigateToRegister}>
               <Text style={styles.registerLink}>Зарегистрироваться</Text>
             </TouchableOpacity>
           </View>
-
-          {/* Google вход (мок) */}
-          <TouchableOpacity
-            style={styles.googleButton}
-            onPress={handleGoogleLogin}
-            disabled={isLoading}
-            activeOpacity={0.85}
-          >
-            <Ionicons name="logo-google" size={16} color={Colors.textPrimary} />
-            <Text style={styles.googleText}>Войти через Google</Text>
-          </TouchableOpacity>
 
           {/* Подсказка */}
           <View style={styles.hint}>
