@@ -44,11 +44,8 @@ class AuthService {
    * POST /auth/sign-in
    */
   async signIn(credentials: UserCredentialsDto): Promise<JwtAuthenticationDto> {
-    // Реальный вызов backend по указанному адресу
-    // Прямой URL, чтобы не зависеть от auto baseURL
-    const url = 'http://192.168.1.101:8080/auth/sign-in';
     try {
-      const result = await apiPostJson<JwtAuthenticationDto, UserCredentialsDto>(url, credentials, 10000);
+      const result = await apiPostJson<JwtAuthenticationDto, UserCredentialsDto>('/auth/sign-in', credentials, 10000);
       currentToken = result.token || '';
       currentRefreshToken = result.refreshToken || '';
       return result;

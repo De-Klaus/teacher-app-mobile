@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -7,17 +7,56 @@ import { FuturisticBackground } from '../components/FuturisticBackground';
 import { GlassCard } from '../components/GlassCard';
 import { LessonCard } from '../components/LessonCard';
 import { LessonDetailsModal } from '../components/LessonDetailsModal';
-import { mockLessons, mockStats, mockTeacher, getUpcomingLessons } from '../utils/mockData';
+import { mockStats, mockTeacher } from '../utils/mockData';
 import { Lesson } from '../types';
+import { getAllLessons, LessonDto } from '../services/lessonsService';
 
 export const HomeScreen = () => {
   const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [filterStatus, setFilterStatus] = useState<'all' | 'upcoming' | 'completed'>('upcoming');
+  const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const currentDate = new Date();
   const greeting = currentDate.getHours() < 12 ? 'Доброе утро' : currentDate.getHours() < 18 ? 'Добрый день' : 'Добрый вечер';
   const stats = mockStats;
+
+  // Загрузка уроков
+  useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const page = await getAllLessons(0, 50);
+        const mapped: Lesson[] = (page.content || []).map((l: LessonDto) => {
+          const statusName = (l.status?.name || 'SCHEDULED').toUpperCase();
+          const normalizedStatus = statusName === 'CANCELED' ? 'CANCELLED' : (statusName as Lesson['status']);
+          return {
+            id: String(l.id),
+            lessonId: l.id,
+            topic: l.topic,
+            scheduledAt: l.scheduledAt,
+            durationMinutes: l.durationMinutes,
+            status: normalizedStatus,
+            studentName: l.studentName || '',
+            price: typeof l.price === 'number' ? l.price : 0,
+            studentId: '',
+            teacherId: '',
+          } as Lesson;
+        });
+        if (mounted) setLessons(mapped);
+      } catch (e: any) {
+        if (mounted) setError(e?.message || 'Не удалось загрузить уроки');
+      } finally {
+        if (mounted) setIsLoading(false);
+      }
+    };
+    load();
+    return () => { mounted = false; };
+  }, []);
 
   // Фильтрация уроков
   const getFilteredLessons = () => {
@@ -25,17 +64,17 @@ export const HomeScreen = () => {
     
     switch (filterStatus) {
       case 'upcoming':
-        return mockLessons
+        return lessons
           .filter(lesson => new Date(lesson.scheduledAt) > now)
           .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
           .slice(0, 10);
       case 'completed':
-        return mockLessons
+        return lessons
           .filter(lesson => lesson.status === 'COMPLETED')
           .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime())
           .slice(0, 10);
       default:
-        return mockLessons
+        return lessons
           .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime())
           .slice(0, 10);
     }
@@ -171,7 +210,11 @@ export const HomeScreen = () => {
             </Text>
           </View>
 
-          {filteredLessons.length > 0 ? (
+          {isLoading ? (
+            <GlassCard style={styles.emptyCard}><Text style={styles.emptyText}>Загрузка...</Text></GlassCard>
+          ) : error ? (
+            <GlassCard style={styles.emptyCard}><Text style={styles.emptyText}>{error}</Text></GlassCard>
+          ) : filteredLessons.length > 0 ? (
             filteredLessons.map(lesson => (
               <LessonCard
                 key={lesson.id}

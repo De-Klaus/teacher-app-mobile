@@ -1,13 +1,8 @@
-import { Platform } from 'react-native';
+// Глобальная точка входа API (единый URL для всего приложения)
+export const API_BASE_URL = 'https://teacherappthisdocker.onrender.com';
 
-// Определение базового URL для backend
-// Android эмулятор: 10.0.2.2, iOS симулятор/веб: localhost
-export const getApiBaseUrl = (): string => {
-  if (Platform.OS === 'android') {
-    return 'http://10.0.2.2:8080';
-  }
-  return 'http://localhost:8080';
-};
+// Включить простой лог запросов/ответов (только в dev)
+const DEBUG_API = __DEV__;
 
 export class ApiError extends Error {
   status?: number;
@@ -21,7 +16,7 @@ export class ApiError extends Error {
 // Маленький helper для GET JSON с таймаутом и обработкой ошибок
 function buildUrl(pathOrUrl: string): string {
   if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
-  return `${getApiBaseUrl()}${pathOrUrl}`;
+  return `${API_BASE_URL}${pathOrUrl}`;
 }
 
 export async function apiGetJson<T>(pathOrUrl: string, timeoutMs = 8000): Promise<T> {
@@ -31,6 +26,10 @@ export async function apiGetJson<T>(pathOrUrl: string, timeoutMs = 8000): Promis
   const url = buildUrl(pathOrUrl);
 
   try {
+    if (DEBUG_API) {
+      // eslint-disable-next-line no-console
+      console.log(`[API] GET ${url}`);
+    }
     const res = await fetch(url, {
       method: 'GET',
       headers: {
@@ -43,11 +42,19 @@ export async function apiGetJson<T>(pathOrUrl: string, timeoutMs = 8000): Promis
 
     if (!res.ok) {
       const text = await res.text().catch(() => '');
+      if (DEBUG_API) {
+        // eslint-disable-next-line no-console
+        console.log(`[API] GET ${url} -> ${res.status} ${res.statusText}. Body:`, text);
+      }
       throw new ApiError(text || `Request failed with ${res.status}`, res.status);
     }
 
     // Некоторые backends могут вернуть пустое тело при 204
     const text = await res.text();
+    if (DEBUG_API) {
+      // eslint-disable-next-line no-console
+      console.log(`[API] GET ${url} -> ${res.status} OK`);
+    }
     if (!text) return {} as T;
     return JSON.parse(text) as T;
   } catch (err: any) {
@@ -67,6 +74,10 @@ export async function apiPostJson<T, B = any>(pathOrUrl: string, body: B, timeou
   const url = buildUrl(pathOrUrl);
 
   try {
+    if (DEBUG_API) {
+      // eslint-disable-next-line no-console
+      console.log(`[API] POST ${url}`, { body });
+    }
     const res = await fetch(url, {
       method: 'POST',
       headers: {
@@ -81,10 +92,18 @@ export async function apiPostJson<T, B = any>(pathOrUrl: string, body: B, timeou
 
     if (!res.ok) {
       const text = await res.text().catch(() => '');
+      if (DEBUG_API) {
+        // eslint-disable-next-line no-console
+        console.log(`[API] POST ${url} -> ${res.status} ${res.statusText}. Body:`, text);
+      }
       throw new ApiError(text || `Request failed with ${res.status}`, res.status);
     }
 
     const text = await res.text();
+    if (DEBUG_API) {
+      // eslint-disable-next-line no-console
+      console.log(`[API] POST ${url} -> ${res.status} OK`);
+    }
     if (!text) return {} as T;
     return JSON.parse(text) as T;
   } catch (err: any) {
