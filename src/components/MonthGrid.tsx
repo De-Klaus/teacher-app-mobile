@@ -12,13 +12,15 @@ interface MonthGridProps {
   month: number;
   lessons: LessonBlock[];
   onDayPress: (date: Date) => void;
+  onWeekPress?: (date: Date) => void;
 }
 
 export const MonthGrid: React.FC<MonthGridProps> = ({ 
   year, 
   month, 
   lessons,
-  onDayPress 
+  onDayPress,
+  onWeekPress 
 }) => {
   const weekDays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
   
@@ -82,7 +84,7 @@ export const MonthGrid: React.FC<MonthGridProps> = ({
             <TouchableOpacity
               key={day}
               style={styles.dayCell}
-              onPress={() => onDayPress(date)}
+              onPress={() => onWeekPress ? onWeekPress(date) : onDayPress(date)}
               activeOpacity={0.7}
             >
               <View style={[styles.dayContent, isToday && styles.dayContentToday]}>

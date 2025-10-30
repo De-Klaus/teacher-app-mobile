@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import React, { useState, useRef } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, PanResponder } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '../constants/colors';
@@ -31,6 +31,24 @@ export const CalendarScreen = () => {
   const [detailsModalVisible, setDetailsModalVisible] = useState(false);
   const [createModalVisible, setCreateModalVisible] = useState(false);
   const [selectedHour, setSelectedHour] = useState<number>(10);
+
+  // Свайп-навигация
+  const panResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (evt, gestureState) => {
+        return Math.abs(gestureState.dx) > 20;
+      },
+      onPanResponderRelease: (evt, gestureState) => {
+        if (gestureState.dx > 50) {
+          // Свайп вправо - назад
+          goToPrevious();
+        } else if (gestureState.dx < -50) {
+          // Свайп влево - вперёд
+          goToNext();
+        }
+      },
+    })
+  ).current;
 
   // Навигация по датам
   const goToPrevious = () => {
@@ -148,7 +166,19 @@ export const CalendarScreen = () => {
     setCreateModalVisible(true);
   };
 
-  // Обработчик нажатия на день в месячном виде
+  // Обработчик нажатия на день в месячном виде (переход на неделю)
+  const handleWeekPress = (date: Date) => {
+    setSelectedDate(date);
+    setViewMode('week');
+  };
+
+  // Обработчик нажатия на день в недельном виде (переход на день)
+  const handleDayPressFromWeek = (date: Date) => {
+    setSelectedDate(date);
+    setViewMode('day');
+  };
+
+  // Обработчик нажатия на день (используется в дневном виде)
   const handleDayPress = (date: Date) => {
     setSelectedDate(date);
     setViewMode('day');
@@ -269,12 +299,9 @@ export const CalendarScreen = () => {
             onPress={goToToday}
             activeOpacity={0.8}
           >
-            <LinearGradient
-              colors={[Colors.primaryIndigo + '40', Colors.primaryIndigo + '20']}
-              style={styles.todayButtonGradient}
-            >
+            <View style={styles.todayButtonContent}>
               <Text style={styles.todayButtonText}>Сегодня</Text>
-            </LinearGradient>
+            </View>
           </TouchableOpacity>
 
           <TouchableOpacity 
@@ -300,29 +327,33 @@ export const CalendarScreen = () => {
         </View>
       </View>
 
-      {/* Временная сетка */}
-      {viewMode === 'day' ? (
-        <TimeGrid
-          date={selectedDate}
-          lessons={lessonsForDate}
-          onLessonPress={handleLessonPress}
-          onTimeSlotPress={handleTimeSlotPress}
-        />
-      ) : viewMode === 'week' ? (
-        <WeekGrid
-          weekDates={weekDates}
-          lessons={lessonsForWeek}
-          onLessonPress={handleLessonPress}
-          onTimeSlotPress={handleTimeSlotPressWithDate}
-        />
-      ) : (
-        <MonthGrid
-          year={selectedDate.getFullYear()}
-          month={selectedDate.getMonth()}
-          lessons={lessonsForMonth}
-          onDayPress={handleDayPress}
-        />
-      )}
+      {/* Временная сетка с свайпом */}
+      <View style={styles.gridContainer} {...panResponder.panHandlers}>
+        {viewMode === 'day' ? (
+          <TimeGrid
+            date={selectedDate}
+            lessons={lessonsForDate}
+            onLessonPress={handleLessonPress}
+            onTimeSlotPress={handleTimeSlotPress}
+          />
+        ) : viewMode === 'week' ? (
+          <WeekGrid
+            weekDates={weekDates}
+            lessons={lessonsForWeek}
+            onLessonPress={handleLessonPress}
+            onTimeSlotPress={handleTimeSlotPressWithDate}
+            onDayPress={handleDayPressFromWeek}
+          />
+        ) : (
+          <MonthGrid
+            year={selectedDate.getFullYear()}
+            month={selectedDate.getMonth()}
+            lessons={lessonsForMonth}
+            onDayPress={handleDayPress}
+            onWeekPress={handleWeekPress}
+          />
+        )}
+      </View>
 
       {/* Модальные окна */}
       <LessonDetailsModal
@@ -350,16 +381,19 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  gridContainer: {
+    flex: 1,
+  },
   header: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingTop: 60,
-    paddingBottom: 16,
+    paddingBottom: 8,
   },
   headerTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 20,
+    marginBottom: 8,
   },
   headerLeft: {
     flex: 1,
@@ -369,57 +403,57 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   title: {
-    fontSize: 32,
+    fontSize: 24,
     fontWeight: '700' as any,
     color: Colors.textPrimary,
-    marginBottom: 4,
+    marginBottom: 2,
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: 12,
     color: Colors.textSecondary,
     textTransform: 'capitalize',
   },
   viewModeSwitch: {
     flexDirection: 'row',
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderRadius: 12,
-    padding: 4,
+    borderRadius: 10,
+    padding: 3,
   },
   viewModeButton: {
-    width: 36,
-    height: 36,
+    width: 32,
+    height: 32,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 8,
+    borderRadius: 7,
   },
   viewModeButtonActive: {
     backgroundColor: Colors.primaryIndigo,
   },
   addButton: {
-    borderRadius: 20,
+    borderRadius: 16,
     overflow: 'hidden',
     shadowColor: Colors.primaryIndigo,
-    shadowOffset: { width: 0, height: 8 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.6,
-    shadowRadius: 20,
-    elevation: 10,
+    shadowRadius: 12,
+    elevation: 8,
   },
   addButtonGradient: {
-    width: 56,
-    height: 56,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dateNav: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    marginBottom: 16,
+    gap: 8,
+    marginBottom: 8,
   },
   navButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -428,29 +462,32 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRadius: 12,
     overflow: 'hidden',
+    backgroundColor: 'rgba(255, 255, 255, 0.03)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.05)',
   },
-  todayButtonGradient: {
-    paddingVertical: 12,
+  todayButtonContent: {
+    paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   todayButtonText: {
-    fontSize: 14,
-    fontWeight: '700' as any,
-    color: Colors.primaryIndigo,
+    fontSize: 13,
+    fontWeight: '600' as any,
+    color: Colors.textSecondary,
   },
   lessonCount: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     backgroundColor: Colors.primaryIndigo + '20',
-    borderRadius: 12,
+    borderRadius: 8,
     alignSelf: 'flex-start',
   },
   lessonCountText: {
-    fontSize: 13,
+    fontSize: 11,
     fontWeight: '600' as any,
     color: Colors.primaryIndigo,
   },

@@ -17,13 +17,15 @@ interface WeekGridProps {
   lessons: LessonBlock[];
   onLessonPress: (lesson: LessonBlock) => void;
   onTimeSlotPress?: (date: Date, hour: number) => void;
+  onDayPress?: (date: Date) => void;
 }
 
 export const WeekGrid: React.FC<WeekGridProps> = ({ 
   weekDates, 
   lessons, 
   onLessonPress,
-  onTimeSlotPress 
+  onTimeSlotPress,
+  onDayPress 
 }) => {
   const hours = Array.from({ length: 24 }, (_, i) => i);
   
@@ -31,16 +33,16 @@ export const WeekGrid: React.FC<WeekGridProps> = ({
     const now = new Date();
     const hours = now.getHours();
     const minutes = now.getMinutes();
-    return (hours + minutes / 60) * 60; // 60px per hour
+    return (hours + minutes / 60) * 50; // 50px per hour
   };
 
   const getLessonPosition = (lesson: LessonBlock) => {
     const [startHour, startMin] = lesson.startTime.split(':').map(Number);
     const [endHour, endMin] = lesson.endTime.split(':').map(Number);
     
-    const top = (startHour + startMin / 60) * 60;
+    const top = (startHour + startMin / 60) * 50; // 50px per hour
     const duration = (endHour + endMin / 60) - (startHour + startMin / 60);
-    const height = duration * 60 - 2;
+    const height = duration * 50 - 2;
     
     return { top, height };
   };
@@ -73,20 +75,22 @@ export const WeekGrid: React.FC<WeekGridProps> = ({
             const isToday = dateStr === today;
             
             return (
-              <View 
+              <TouchableOpacity
                 key={index} 
                 style={[
                   styles.dayHeader,
                   isToday && styles.dayHeaderToday
                 ]}
+                onPress={() => onDayPress && onDayPress(date)}
+                activeOpacity={0.7}
               >
                 <Text style={[styles.dayLabel, isToday && styles.dayLabelToday]}>
-                  {getDayLabel(date)}
+                  {date.toLocaleDateString('ru-RU', { weekday: 'short' }).slice(0, 2)}
                 </Text>
                 <Text style={[styles.dayNumber, isToday && styles.dayNumberToday]}>
                   {date.getDate()}
                 </Text>
-              </View>
+              </TouchableOpacity>
             );
           })}
         </View>
@@ -198,7 +202,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.bgDark2,
   },
   timeColumn: {
-    width: 50,
+    width: 40,
   },
   daysHeader: {
     flex: 1,
@@ -206,7 +210,8 @@ const styles = StyleSheet.create({
   },
   dayHeader: {
     flex: 1,
-    padding: 12,
+    paddingVertical: 6,
+    paddingHorizontal: 2,
     alignItems: 'center',
     justifyContent: 'center',
     borderLeftWidth: 1,
@@ -216,17 +221,17 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primaryIndigo + '20',
   },
   dayLabel: {
-    fontSize: 11,
+    fontSize: 9,
     fontWeight: '600' as any,
     color: Colors.textSecondary,
     textTransform: 'uppercase',
-    marginBottom: 4,
+    marginBottom: 2,
   },
   dayLabelToday: {
     color: Colors.primaryIndigo,
   },
   dayNumber: {
-    fontSize: 20,
+    fontSize: 16,
     fontWeight: '700' as any,
     color: Colors.textPrimary,
   },
@@ -245,13 +250,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   timeCell: {
-    height: 60,
-    paddingRight: 8,
+    height: 50,
+    paddingRight: 4,
     justifyContent: 'flex-start',
-    paddingTop: 4,
+    paddingTop: 2,
   },
   timeText: {
-    fontSize: 10,
+    fontSize: 9,
     color: Colors.textSecondary,
     fontWeight: '600' as any,
     textAlign: 'right',
@@ -265,7 +270,7 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   hourCell: {
-    height: 60,
+    height: 50,
     borderLeftWidth: 1,
     borderLeftColor: 'rgba(255, 255, 255, 0.05)',
     position: 'relative',
