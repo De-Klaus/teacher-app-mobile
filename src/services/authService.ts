@@ -141,6 +141,36 @@ class AuthService {
   }
 
   /**
+   * Вход через Google (мок)
+   * GET /auth/oauth2/success → JwtAuthenticationDto
+   */
+  async signInWithGoogle(): Promise<JwtAuthenticationDto> {
+    // Симуляция редиректа/коллбэка OAuth2
+    await new Promise(resolve => setTimeout(resolve, 800));
+
+    // В реальном приложении: открыть WebAuth/браузер, дождаться коллбэка
+    // Здесь: выдаём пользователя-учителя как будто пришёл от Google
+    const googleUser = {
+      id: 'google-user-uuid',
+      userId: 1001,
+      email: 'google.teacher@example.com',
+      firstName: 'Google',
+      lastName: 'Teacher',
+      role: 'TEACHER' as const,
+      roles: ['TEACHER' as const],
+    } as User;
+
+    currentToken = 'mock-google-jwt-' + Date.now();
+    currentRefreshToken = 'mock-google-refresh-' + Date.now();
+
+    return {
+      token: currentToken,
+      refreshToken: currentRefreshToken,
+      user: googleUser,
+    };
+  }
+
+  /**
    * Получить текущий токен
    */
   getCurrentToken(): string {

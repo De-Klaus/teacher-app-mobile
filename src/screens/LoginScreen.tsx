@@ -78,6 +78,18 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     }
   };
 
+  const handleGoogleLogin = async () => {
+    setIsLoading(true);
+    try {
+      const response = await authService.signInWithGoogle();
+      onLoginSuccess(response.user);
+    } catch (error) {
+      Alert.alert('Ошибка', 'Не удалось войти через Google');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <View style={styles.container}>
       <FuturisticBackground />
@@ -195,6 +207,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <Text style={styles.registerLink}>Зарегистрироваться</Text>
             </TouchableOpacity>
           </View>
+
+          {/* Google вход (мок) */}
+          <TouchableOpacity
+            style={styles.googleButton}
+            onPress={handleGoogleLogin}
+            disabled={isLoading}
+            activeOpacity={0.85}
+          >
+            <Ionicons name="logo-google" size={16} color={Colors.textPrimary} />
+            <Text style={styles.googleText}>Войти через Google</Text>
+          </TouchableOpacity>
 
           {/* Подсказка */}
           <View style={styles.hint}>
@@ -332,6 +355,24 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600' as any,
     color: Colors.accentPurple,
+  },
+
+  // Google
+  googleButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  googleText: {
+    fontSize: 14,
+    fontWeight: '600' as any,
+    color: Colors.textPrimary,
   },
 
   // Регистрация
