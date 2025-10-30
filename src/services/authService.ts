@@ -8,6 +8,7 @@ import {
   RefreshTokenDto,
   User 
 } from '../types';
+import { apiGetJson, apiPostJson, ApiError } from '../config/api';
 
 // Mock пользователи
 const mockUsers = [
@@ -43,29 +44,20 @@ class AuthService {
    * POST /auth/sign-in
    */
   async signIn(credentials: UserCredentialsDto): Promise<JwtAuthenticationDto> {
-    // Симуляция задержки сети
-    await new Promise(resolve => setTimeout(resolve, 1000));
-
-    // Поиск пользователя
-    const user = mockUsers.find(
-      u => u.email === credentials.email && u.password === credentials.password
-    );
-
-    if (!user) {
-      throw new Error('Invalid email or password');
+    // Реальный вызов backend по указанному адресу
+    // Прямой URL, чтобы не зависеть от auto baseURL
+    const url = 'http://192.168.1.101:8080/auth/sign-in';
+    try {
+      const result = await apiPostJson<JwtAuthenticationDto, UserCredentialsDto>(url, credentials, 10000);
+      currentToken = result.token || '';
+      currentRefreshToken = result.refreshToken || '';
+      return result;
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        throw new Error('Invalid email or password');
+      }
+      throw e;
     }
-
-    // Генерация новых токенов
-    currentToken = 'mock-jwt-token-' + Date.now();
-    currentRefreshToken = 'mock-refresh-token-' + Date.now();
-
-    const { password, ...userWithoutPassword } = user;
-
-    return {
-      token: currentToken,
-      refreshToken: currentRefreshToken,
-      user: userWithoutPassword as User,
-    };
   }
 
   /**
@@ -145,29 +137,15 @@ class AuthService {
    * GET /auth/oauth2/success → JwtAuthenticationDto
    */
   async signInWithGoogle(): Promise<JwtAuthenticationDto> {
-    // Симуляция редиректа/коллбэка OAuth2
-    await new Promise(resolve => setTimeout(resolve, 800));
+    // Реальный вызов backend: ожидаем JwtAuthenticationDto от вашего контроллера
+    // GET http://<base>/auth/oauth2/success
+    const result = await apiGetJson<JwtAuthenticationDto>('/auth/oauth2/success');
 
-    // В реальном приложении: открыть WebAuth/браузер, дождаться коллбэка
-    // Здесь: выдаём пользователя-учителя как будто пришёл от Google
-    const googleUser = {
-      id: 'google-user-uuid',
-      userId: 1001,
-      email: 'google.teacher@example.com',
-      firstName: 'Google',
-      lastName: 'Teacher',
-      role: 'TEACHER' as const,
-      roles: ['TEACHER' as const],
-    } as User;
+    // Сохраняем токены локально
+    currentToken = result.token || '';
+    currentRefreshToken = result.refreshToken || '';
 
-    currentToken = 'mock-google-jwt-' + Date.now();
-    currentRefreshToken = 'mock-google-refresh-' + Date.now();
-
-    return {
-      token: currentToken,
-      refreshToken: currentRefreshToken,
-      user: googleUser,
-    };
+    return result;
   }
 
   /**
