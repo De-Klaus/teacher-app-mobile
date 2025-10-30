@@ -1,10 +1,14 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { Colors } from '../constants/colors';
 
 interface LessonBlock {
   id: string;
   date: string;
+  title?: string;
+  startTime?: string;
+  student?: string;
+  color?: string;
 }
 
 interface MonthGridProps {
@@ -13,6 +17,7 @@ interface MonthGridProps {
   lessons: LessonBlock[];
   onDayPress: (date: Date) => void;
   onWeekPress?: (date: Date) => void;
+  onLessonPress?: (lesson: LessonBlock) => void;
 }
 
 export const MonthGrid: React.FC<MonthGridProps> = ({ 
@@ -20,7 +25,8 @@ export const MonthGrid: React.FC<MonthGridProps> = ({
   month, 
   lessons,
   onDayPress,
-  onWeekPress 
+  onWeekPress,
+  onLessonPress 
 }) => {
   const weekDays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
   
@@ -35,10 +41,10 @@ export const MonthGrid: React.FC<MonthGridProps> = ({
     return day === 0 ? 6 : day - 1; // Преобразуем к Пн = 0
   };
 
-  // Получить количество уроков в дне
+  // Получить уроки для дня
   const getLessonsForDay = (day: number) => {
     const dateStr = new Date(year, month, day).toISOString().split('T')[0];
-    return lessons.filter(l => l.date === dateStr).length;
+    return lessons.filter(l => l.date === dateStr);
   };
 
   const daysInMonth = getDaysInMonth(year, month);
@@ -77,8 +83,11 @@ export const MonthGrid: React.FC<MonthGridProps> = ({
           const date = new Date(year, month, day);
           const dateStr = date.toISOString().split('T')[0];
           const isToday = dateStr === todayStr;
-          const lessonsCount = getLessonsForDay(day);
-          const hasLessons = lessonsCount > 0;
+          const dayLessons = getLessonsForDay(day);
+          const hasLessons = dayLessons.length > 0;
+          const maxVisibleLessons = 2;
+          const visibleLessons = dayLessons.slice(0, maxVisibleLessons);
+          const hiddenCount = Math.max(0, dayLessons.length - maxVisibleLessons);
 
           return (
             <TouchableOpacity
@@ -92,24 +101,49 @@ export const MonthGrid: React.FC<MonthGridProps> = ({
                   {day}
                 </Text>
                 
-                {/* Точки для уроков */}
+                {/* Уроки как события */}
                 {hasLessons && (
-                  <View style={styles.dotsContainer}>
-                    {Array.from({ length: Math.min(lessonsCount, 3) }).map((_, i) => (
-                      <View
-                        key={i}
+                  <ScrollView 
+                    style={styles.lessonsContainer}
+                    showsVerticalScrollIndicator={false}
+                    nestedScrollEnabled={true}
+                  >
+                    {visibleLessons.map((lesson, i) => (
+                      <TouchableOpacity
+                        key={lesson.id}
                         style={[
-                          styles.dot,
-                          isToday && styles.dotToday
+                          styles.lessonEvent,
+                          { backgroundColor: lesson.color || Colors.primaryIndigo }
                         ]}
-                      />
+                        onPress={(e) => {
+                          e.stopPropagation();
+                          if (onLessonPress) onLessonPress(lesson);
+                        }}
+                        activeOpacity={0.8}
+                      >
+                        <Text 
+                          style={styles.lessonTime} 
+                          numberOfLines={1}
+                        >
+                          {lesson.startTime?.substring(0, 5) || ''}
+                        </Text>
+                        <Text 
+                          style={styles.lessonTitle} 
+                          numberOfLines={1}
+                        >
+                          {lesson.student || lesson.title || 'Урок'}
+                        </Text>
+                      </TouchableOpacity>
                     ))}
-                    {lessonsCount > 3 && (
-                      <Text style={[styles.moreText, isToday && styles.moreTextToday]}>
-                        +{lessonsCount - 3}
-                      </Text>
+                    
+                    {hiddenCount > 0 && (
+                      <View style={styles.moreEventsContainer}>
+                        <Text style={styles.moreEventsText}>
+                          +{hiddenCount}
+                        </Text>
+                      </View>
                     )}
-                  </View>
+                  </ScrollView>
                 )}
               </View>
             </TouchableOpacity>
@@ -150,56 +184,64 @@ const styles = StyleSheet.create({
   },
   dayCell: {
     width: '14.28%', // 100% / 7 дней
-    aspectRatio: 1,
-    padding: 4,
+    height: 100,
+    padding: 2,
   },
   dayContent: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 12,
+    borderRadius: 8,
     backgroundColor: 'rgba(255, 255, 255, 0.03)',
+    padding: 4,
   },
   dayContentToday: {
-    backgroundColor: Colors.primaryIndigo + '40',
-    borderWidth: 2,
+    backgroundColor: Colors.primaryIndigo + '20',
+    borderWidth: 1,
     borderColor: Colors.primaryIndigo,
   },
   dayNumber: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '600' as any,
     color: Colors.textPrimary,
-    marginBottom: 4,
+    marginBottom: 2,
+    textAlign: 'center',
   },
   dayNumberToday: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '800' as any,
     color: Colors.primaryIndigo,
   },
 
-  // Точки уроков
-  dotsContainer: {
-    flexDirection: 'row',
+  // Уроки как события
+  lessonsContainer: {
+    flex: 1,
+    width: '100%',
+  },
+  lessonEvent: {
+    paddingHorizontal: 3,
+    paddingVertical: 2,
+    borderRadius: 4,
+    marginBottom: 2,
+  },
+  lessonTime: {
+    fontSize: 8,
+    fontWeight: '700' as any,
+    color: Colors.textPrimary,
+    opacity: 0.9,
+  },
+  lessonTitle: {
+    fontSize: 9,
+    fontWeight: '600' as any,
+    color: Colors.textPrimary,
+    opacity: 0.8,
+  },
+  moreEventsContainer: {
+    paddingVertical: 2,
     alignItems: 'center',
-    gap: 3,
   },
-  dot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: Colors.primaryIndigo,
-  },
-  dotToday: {
-    backgroundColor: Colors.primaryIndigo,
-  },
-  moreText: {
+  moreEventsText: {
     fontSize: 9,
     fontWeight: '700' as any,
-    color: Colors.primaryIndigo,
-    marginLeft: 2,
-  },
-  moreTextToday: {
-    color: Colors.primaryIndigo,
+    color: Colors.textSecondary,
   },
 });
 

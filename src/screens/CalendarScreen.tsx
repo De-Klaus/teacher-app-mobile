@@ -1,5 +1,5 @@
-import React, { useState, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, PanResponder } from 'react-native';
+import React, { useState, useRef, useMemo, useCallback } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, PanResponder, Animated, Dimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '../constants/colors';
@@ -11,6 +11,8 @@ import { LessonDetailsModal } from '../components/LessonDetailsModal';
 import { CreateLessonModal, LessonFormData } from '../components/CreateLessonModal';
 import { mockLessons, mockStudents } from '../utils/mockData';
 import { Lesson } from '../types';
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 type ViewMode = 'day' | 'week' | 'month';
 
@@ -32,23 +34,9 @@ export const CalendarScreen = () => {
   const [createModalVisible, setCreateModalVisible] = useState(false);
   const [selectedHour, setSelectedHour] = useState<number>(10);
 
-  // Свайп-навигация
-  const panResponder = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponder: (evt, gestureState) => {
-        return Math.abs(gestureState.dx) > 20;
-      },
-      onPanResponderRelease: (evt, gestureState) => {
-        if (gestureState.dx > 50) {
-          // Свайп вправо - назад
-          goToPrevious();
-        } else if (gestureState.dx < -50) {
-          // Свайп влево - вперёд
-          goToNext();
-        }
-      },
-    })
-  ).current;
+  // Анимация свайпа
+  const translateX = useRef(new Animated.Value(0)).current;
+  const [isAnimating, setIsAnimating] = useState(false);
 
   // Навигация по датам
   const goToPrevious = () => {
@@ -76,6 +64,86 @@ export const CalendarScreen = () => {
   };
 
   const goToToday = () => setSelectedDate(new Date());
+
+  // Анимация и навигация
+  const animateAndNavigate = useCallback((direction: 'left' | 'right') => {
+    setIsAnimating(true);
+    const toValue = direction === 'left' ? -SCREEN_WIDTH : SCREEN_WIDTH;
+    
+    Animated.timing(translateX, {
+      toValue,
+      duration: 200,
+      useNativeDriver: true,
+    }).start(() => {
+      translateX.setValue(0);
+      
+      // Выполняем навигацию после анимации
+      const newDate = new Date(selectedDate);
+      if (direction === 'left') {
+        // Следующий
+        if (viewMode === 'day') {
+          newDate.setDate(newDate.getDate() + 1);
+        } else if (viewMode === 'week') {
+          newDate.setDate(newDate.getDate() + 7);
+        } else {
+          newDate.setMonth(newDate.getMonth() + 1);
+        }
+      } else {
+        // Предыдущий
+        if (viewMode === 'day') {
+          newDate.setDate(newDate.getDate() - 1);
+        } else if (viewMode === 'week') {
+          newDate.setDate(newDate.getDate() - 7);
+        } else {
+          newDate.setMonth(newDate.getMonth() - 1);
+        }
+      }
+      setSelectedDate(newDate);
+      setIsAnimating(false);
+    });
+  }, [translateX, selectedDate, viewMode]);
+
+  // Свайп-навигация с анимацией
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (evt, gestureState) => {
+          return Math.abs(gestureState.dx) > 10;
+        },
+        onPanResponderGrant: () => {
+          translateX.setOffset(0);
+        },
+        onPanResponderMove: (evt, gestureState) => {
+          if (isAnimating) return;
+          // Ограничиваем движение
+          const maxMove = SCREEN_WIDTH * 0.3;
+          const clampedDx = Math.max(-maxMove, Math.min(maxMove, gestureState.dx));
+          translateX.setValue(clampedDx);
+        },
+        onPanResponderRelease: (evt, gestureState) => {
+          if (isAnimating) return;
+          
+          const threshold = 50;
+          
+          if (gestureState.dx > threshold) {
+            // Свайп вправо - назад (предыдущий)
+            animateAndNavigate('right');
+          } else if (gestureState.dx < -threshold) {
+            // Свайп влево - вперёд (следующий)
+            animateAndNavigate('left');
+          } else {
+            // Возврат на место
+            Animated.spring(translateX, {
+              toValue: 0,
+              useNativeDriver: true,
+              tension: 100,
+              friction: 10,
+            }).start();
+          }
+        },
+      }),
+    [isAnimating, translateX, animateAndNavigate]
+  );
 
   // Получить даты недели
   const getWeekDates = () => {
@@ -208,6 +276,12 @@ export const CalendarScreen = () => {
     setDetailsModalVisible(false);
   };
 
+  // Переключение режима с возвратом к текущей дате
+  const switchToViewMode = (mode: ViewMode) => {
+    setViewMode(mode);
+    setSelectedDate(new Date()); // Возврат к сегодняшней дате
+  };
+
   return (
     <View style={styles.container}>
       <FuturisticBackground />
@@ -236,7 +310,7 @@ export const CalendarScreen = () => {
             <View style={styles.viewModeSwitch}>
               <TouchableOpacity
                 style={[styles.viewModeButton, viewMode === 'day' && styles.viewModeButtonActive]}
-                onPress={() => setViewMode('day')}
+                onPress={() => switchToViewMode('day')}
                 activeOpacity={0.7}
               >
                 <Ionicons
@@ -247,7 +321,7 @@ export const CalendarScreen = () => {
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.viewModeButton, viewMode === 'week' && styles.viewModeButtonActive]}
-                onPress={() => setViewMode('week')}
+                onPress={() => switchToViewMode('week')}
                 activeOpacity={0.7}
               >
                 <Ionicons
@@ -258,7 +332,7 @@ export const CalendarScreen = () => {
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.viewModeButton, viewMode === 'month' && styles.viewModeButtonActive]}
-                onPress={() => setViewMode('month')}
+                onPress={() => switchToViewMode('month')}
                 activeOpacity={0.7}
               >
                 <Ionicons
@@ -284,35 +358,6 @@ export const CalendarScreen = () => {
           </View>
         </View>
 
-        {/* Навигация по датам */}
-        <View style={styles.dateNav}>
-          <TouchableOpacity 
-            style={styles.navButton} 
-            onPress={goToPrevious}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="chevron-back" size={24} color={Colors.textPrimary} />
-          </TouchableOpacity>
-
-          <TouchableOpacity 
-            style={styles.todayButton} 
-            onPress={goToToday}
-            activeOpacity={0.8}
-          >
-            <View style={styles.todayButtonContent}>
-              <Text style={styles.todayButtonText}>Сегодня</Text>
-            </View>
-          </TouchableOpacity>
-
-          <TouchableOpacity 
-            style={styles.navButton} 
-            onPress={goToNext}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="chevron-forward" size={24} color={Colors.textPrimary} />
-          </TouchableOpacity>
-        </View>
-
         {/* Счётчик уроков */}
         <View style={styles.lessonCount}>
           <Ionicons name="book" size={16} color={Colors.primaryIndigo} />
@@ -328,7 +373,15 @@ export const CalendarScreen = () => {
       </View>
 
       {/* Временная сетка с свайпом */}
-      <View style={styles.gridContainer} {...panResponder.panHandlers}>
+      <Animated.View 
+        style={[
+          styles.gridContainer,
+          {
+            transform: [{ translateX }],
+          },
+        ]} 
+        {...panResponder.panHandlers}
+      >
         {viewMode === 'day' ? (
           <TimeGrid
             date={selectedDate}
@@ -351,9 +404,10 @@ export const CalendarScreen = () => {
             lessons={lessonsForMonth}
             onDayPress={handleDayPress}
             onWeekPress={handleWeekPress}
+            onLessonPress={handleLessonPress}
           />
         )}
-      </View>
+      </Animated.View>
 
       {/* Модальные окна */}
       <LessonDetailsModal
@@ -443,38 +497,6 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  dateNav: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 8,
-  },
-  navButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  todayButton: {
-    flex: 1,
-    borderRadius: 12,
-    overflow: 'hidden',
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
-  },
-  todayButtonContent: {
-    paddingVertical: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  todayButtonText: {
-    fontSize: 13,
-    fontWeight: '600' as any,
-    color: Colors.textSecondary,
   },
   lessonCount: {
     flexDirection: 'row',
