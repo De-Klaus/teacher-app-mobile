@@ -1,16 +1,60 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, StatusBar } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, StyleSheet, StatusBar } from 'react-native';
+import { LoginScreen } from './src/screens/LoginScreen';
+import { RegisterScreen } from './src/screens/RegisterScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { CalendarScreen } from './src/screens/CalendarScreen';
 import { StudentsScreen } from './src/screens/StudentsScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
+import { BottomTabNavigator } from './src/navigation/BottomTabNavigator';
+import { User } from './src/types';
 import { Colors } from './src/constants/colors';
 
-export default function App() {
-  const [activeTab, setActiveTab] = useState('home');
+type AuthScreen = 'login' | 'register';
+type MainTab = 'home' | 'calendar' | 'students' | 'profile';
 
-  const renderScreen = () => {
+export default function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [authScreen, setAuthScreen] = useState<AuthScreen>('login');
+  const [activeTab, setActiveTab] = useState<MainTab>('home');
+
+  // Обработчики аутентификации
+  const handleLoginSuccess = (user: User) => {
+    setCurrentUser(user);
+    setIsAuthenticated(true);
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    setIsAuthenticated(false);
+    setAuthScreen('login');
+  };
+
+  const handleRegisterSuccess = () => {
+    setAuthScreen('login');
+  };
+
+  // Рендер экранов
+  const renderAuthScreen = () => {
+    if (authScreen === 'login') {
+      return (
+        <LoginScreen
+          onLoginSuccess={handleLoginSuccess}
+          onNavigateToRegister={() => setAuthScreen('register')}
+        />
+      );
+    }
+
+    return (
+      <RegisterScreen
+        onRegisterSuccess={handleRegisterSuccess}
+        onNavigateToLogin={() => setAuthScreen('login')}
+      />
+    );
+  };
+
+  const renderMainScreen = () => {
     switch (activeTab) {
       case 'home':
         return <HomeScreen />;
@@ -19,7 +63,7 @@ export default function App() {
       case 'students':
         return <StudentsScreen />;
       case 'profile':
-        return <ProfileScreen />;
+        return <ProfileScreen onLogout={handleLogout} />;
       default:
         return <HomeScreen />;
     }
@@ -29,91 +73,19 @@ export default function App() {
     <View style={styles.container}>
       <StatusBar barStyle="light-content" />
       
-      {/* Экран */}
-      <View style={styles.screen}>{renderScreen()}</View>
-
-      {/* Нижняя навигация */}
-      <View style={styles.tabBar}>
-        <TouchableOpacity
-          style={styles.tab}
-          onPress={() => setActiveTab('home')}
-          activeOpacity={0.7}
-        >
-          <Ionicons
-            name={activeTab === 'home' ? 'home' : 'home-outline'}
-            size={24}
-            color={activeTab === 'home' ? Colors.primaryIndigo : Colors.textSecondary}
+      {!isAuthenticated ? (
+        // Экраны аутентификации
+        renderAuthScreen()
+      ) : (
+        // Основное приложение
+        <>
+          <View style={styles.screen}>{renderMainScreen()}</View>
+          <BottomTabNavigator
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
           />
-          <Text
-            style={[
-              styles.tabLabel,
-              activeTab === 'home' && styles.tabLabelActive,
-            ]}
-          >
-            Главная
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.tab}
-          onPress={() => setActiveTab('calendar')}
-          activeOpacity={0.7}
-        >
-          <Ionicons
-            name={activeTab === 'calendar' ? 'calendar' : 'calendar-outline'}
-            size={24}
-            color={activeTab === 'calendar' ? Colors.primaryIndigo : Colors.textSecondary}
-          />
-          <Text
-            style={[
-              styles.tabLabel,
-              activeTab === 'calendar' && styles.tabLabelActive,
-            ]}
-          >
-            Календарь
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.tab}
-          onPress={() => setActiveTab('students')}
-          activeOpacity={0.7}
-        >
-          <Ionicons
-            name={activeTab === 'students' ? 'people' : 'people-outline'}
-            size={24}
-            color={activeTab === 'students' ? Colors.primaryIndigo : Colors.textSecondary}
-          />
-          <Text
-            style={[
-              styles.tabLabel,
-              activeTab === 'students' && styles.tabLabelActive,
-            ]}
-          >
-            Ученики
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.tab}
-          onPress={() => setActiveTab('profile')}
-          activeOpacity={0.7}
-        >
-          <Ionicons
-            name={activeTab === 'profile' ? 'person' : 'person-outline'}
-            size={24}
-            color={activeTab === 'profile' ? Colors.primaryIndigo : Colors.textSecondary}
-          />
-          <Text
-            style={[
-              styles.tabLabel,
-              activeTab === 'profile' && styles.tabLabelActive,
-            ]}
-          >
-            Профиль
-          </Text>
-        </TouchableOpacity>
-      </View>
+        </>
+      )}
     </View>
   );
 }
@@ -125,33 +97,5 @@ const styles = StyleSheet.create({
   },
   screen: {
     flex: 1,
-  },
-  tabBar: {
-    flexDirection: 'row',
-    backgroundColor: Colors.bgDark2,
-    borderTopWidth: 1,
-    borderTopColor: Colors.glassBorder,
-    paddingBottom: 34,
-    paddingTop: 8,
-    height: 90,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 10,
-  },
-  tab: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabLabel: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    marginTop: 4,
-    fontWeight: '600' as any,
-  },
-  tabLabelActive: {
-    color: Colors.primaryIndigo,
   },
 });

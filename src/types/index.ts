@@ -1,12 +1,53 @@
 // 📋 ТИПЫ ДАННЫХ - Teacher App
 
+// Роли пользователей
+export type Role = 'TEACHER' | 'STUDENT' | 'ADMIN';
+
 // Пользователь
 export interface User {
   id: string;
+  userId?: number;
   email: string;
-  role: 'TEACHER' | 'STUDENT';
+  role: Role;
+  roles?: Role[];
   firstName: string;
   lastName: string;
+}
+
+// Учетные данные для входа
+export interface UserCredentialsDto {
+  email: string;
+  password: string;
+}
+
+// Данные для регистрации
+export interface UserRequestDto {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  roles?: Role[];
+}
+
+// Ответ аутентификации с JWT
+export interface JwtAuthenticationDto {
+  token: string;
+  refreshToken: string;
+  user: User;
+}
+
+// Токен для обновления
+export interface RefreshTokenDto {
+  refreshToken: string;
+}
+
+// Ответ создания пользователя
+export interface UserResponseDto {
+  userId: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  roles: Role[];
 }
 
 // Учитель
@@ -88,12 +129,6 @@ export interface DashboardStats {
   thisMonthEarnings?: number;
 }
 
-// Ответ аутентификации
-export interface AuthResponse {
-  token: string;
-  refreshToken: string;
-  user: User;
-}
 
 // Пагинированный ответ
 export interface PaginatedResponse<T> {

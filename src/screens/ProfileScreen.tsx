@@ -7,7 +7,11 @@ import { FuturisticBackground } from '../components/FuturisticBackground';
 import { GlassCard } from '../components/GlassCard';
 import { mockTeacher, mockStats } from '../utils/mockData';
 
-export const ProfileScreen = () => {
+interface ProfileScreenProps {
+  onLogout?: () => void;
+}
+
+export const ProfileScreen: React.FC<ProfileScreenProps> = ({ onLogout }) => {
   const teacher = mockTeacher;
 
   const stats = [
@@ -158,7 +162,10 @@ export const ProfileScreen = () => {
         </View>
 
         {/* Выход */}
-        <TouchableOpacity style={styles.logoutButton}>
+        <TouchableOpacity 
+          style={styles.logoutButton}
+          onPress={onLogout}
+        >
           <LinearGradient
             colors={[Colors.statusCancelled + '40', Colors.statusCancelled + '20']}
             start={{ x: 0, y: 0 }}
