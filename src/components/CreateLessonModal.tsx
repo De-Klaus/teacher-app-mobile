@@ -108,7 +108,7 @@ export const CreateLessonModal: React.FC<CreateLessonModalProps> = ({
   const [minute, setMinute] = useState(0);
   const [duration, setDuration] = useState(60);
   const [price, setPrice] = useState(1500);
-  const [priceMode, setPriceMode] = useState<'agreed' | 'custom'>('custom');
+  const [useCustomPrice, setUseCustomPrice] = useState(false);
   const [priceOpen, setPriceOpen] = useState(false);
   const [tzQuery, setTzQuery] = useState('');
   const [dateOpen, setDateOpen] = useState(false);
@@ -199,7 +199,7 @@ export const CreateLessonModal: React.FC<CreateLessonModalProps> = ({
       scheduledAt,
       durationMinutes: duration,
       topic: topic.trim(),
-      price: priceMode === 'custom' ? (Number(price) || undefined) : undefined,
+      price: useCustomPrice ? (Number(price) || undefined) : undefined,
       timeZone: teacherTimeZone || (Intl.DateTimeFormat().resolvedOptions().timeZone || undefined),
     };
 
@@ -215,6 +215,7 @@ export const CreateLessonModal: React.FC<CreateLessonModalProps> = ({
     setMinute(0);
     setDuration(60);
     setPrice(1500);
+    setUseCustomPrice(false);
   };
 
   const handleClose = () => {
@@ -346,28 +347,35 @@ export const CreateLessonModal: React.FC<CreateLessonModalProps> = ({
             {priceOpen && (
               <TouchableOpacity activeOpacity={1} style={styles.dateOverlay} onPress={() => setPriceOpen(false)}>
                 <View style={styles.datePopupCard}>
-                  <View style={{ paddingHorizontal: 12, paddingVertical: 10, flexDirection: 'row', gap: 8 }}>
+                  <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 12 }}>
+                    {/* Галочка для выбора своей цены */}
                     <TouchableOpacity
-                      disabled={!(selectedStudent && typeof selectedStudent.agreedRate === 'number')}
-                      onPress={() => setPriceMode('agreed')}
+                      activeOpacity={0.8}
+                      onPress={() => setUseCustomPrice(!useCustomPrice)}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
                     >
-                      <View style={[styles.durationChip, priceMode === 'agreed' && styles.durationChipActive, { paddingHorizontal: 14, paddingVertical: 8 }]}>
-                        <Text style={[styles.durationText, priceMode === 'agreed' && styles.durationTextActive]}>
-                          Текущая {selectedStudent && typeof selectedStudent.agreedRate === 'number' ? `• ₽${Math.round(selectedStudent.agreedRate).toLocaleString('ru-RU')}` : ''}
+                      <View style={[styles.checkbox, useCustomPrice && styles.checkboxChecked]}>
+                        {useCustomPrice && <Ionicons name="checkmark" size={14} color={Colors.textPrimary} />}
+                      </View>
+                      <Text style={styles.checkboxLabel}>Использовать свою цену</Text>
+                    </TouchableOpacity>
+                    
+                    {/* Показываем слайдер только если галочка выбрана */}
+                    {useCustomPrice && (
+                      <View style={{ marginTop: 4 }}>
+                        <PriceSlider value={price} onChange={setPrice} min={1} max={100000} />
+                      </View>
+                    )}
+                    
+                    {/* Показываем текущую согласованную цену студента, если есть */}
+                    {!useCustomPrice && selectedStudent && typeof selectedStudent.agreedRate === 'number' && (
+                      <View style={{ paddingHorizontal: 8, paddingVertical: 8, backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 8 }}>
+                        <Text style={[styles.checkboxLabel, { fontSize: 13 }]}>
+                          Текущая цена: ₽{Math.round(selectedStudent.agreedRate).toLocaleString('ru-RU')}
                         </Text>
                       </View>
-                    </TouchableOpacity>
-                    <TouchableOpacity onPress={() => setPriceMode('custom')}>
-                      <View style={[styles.durationChip, priceMode === 'custom' && styles.durationChipActive, { paddingHorizontal: 14, paddingVertical: 8 }]}>
-                        <Text style={[styles.durationText, priceMode === 'custom' && styles.durationTextActive]}>Своя</Text>
-                      </View>
-                    </TouchableOpacity>
+                    )}
                   </View>
-                  {priceMode === 'custom' && (
-                    <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}>
-                      <PriceSlider value={price} onChange={setPrice} min={1} max={100000} />
-                    </View>
-                  )}
                 </View>
               </TouchableOpacity>
             )}
@@ -393,9 +401,9 @@ export const CreateLessonModal: React.FC<CreateLessonModalProps> = ({
                         if (typeof student.agreedRate === 'number') { 
                           const val = Math.max(1, Math.min(100000, Math.round(student.agreedRate)));
                           setPrice(val);
-                          setPriceMode('agreed');
+                          setUseCustomPrice(false);
                         } else {
-                          setPriceMode('custom');
+                          setUseCustomPrice(true);
                         }
                       }}
                     >
@@ -480,7 +488,7 @@ export const CreateLessonModal: React.FC<CreateLessonModalProps> = ({
                       <Ionicons name="cash" size={16} color={Colors.secondaryGreen} />
                       <Text style={styles.timeLink}>Цена</Text>
                       <Text style={styles.timeValue}>
-                        {priceMode === 'agreed' ? 'Текущая • ' : 'Своя • '}₽{price.toLocaleString('ru-RU')}
+                        {useCustomPrice ? 'Своя • ' : 'Текущая • '}₽{price.toLocaleString('ru-RU')}
                       </Text>
                     </View>
                   </TouchableOpacity>
@@ -783,6 +791,25 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     backgroundColor: 'rgba(99,102,241,0.18)',
     fontWeight: '700' as any,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 4,
+    borderWidth: 2,
+    borderColor: Colors.textSecondary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.03)',
+  },
+  checkboxChecked: {
+    borderColor: Colors.primaryIndigo,
+    backgroundColor: Colors.primaryIndigo,
+  },
+  checkboxLabel: {
+    fontSize: 14,
+    fontWeight: '600' as any,
+    color: Colors.textPrimary,
   },
   durationRow: {
     flexDirection: 'row',
