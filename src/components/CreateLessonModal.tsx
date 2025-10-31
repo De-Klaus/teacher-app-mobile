@@ -13,8 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '../constants/colors';
 import { GlassCard } from './GlassCard';
-import { getTimezones, TimeZoneResponseDto } from '../services/dictionaryService';
-import { authService } from '../services/authService';
+// timeZone выбирается автоматически по учителю, без UI
 import { Student } from '../types';
 
 // Встроенный слайдер цены без внешних зависимостей
@@ -78,6 +77,7 @@ interface CreateLessonModalProps {
   students: Student[];
   selectedDate?: Date;
   selectedHour?: number;
+  teacherTimeZone?: string;
 }
 
 export interface LessonFormData {
@@ -85,8 +85,7 @@ export interface LessonFormData {
   scheduledAt: Date;
   durationMinutes: number;
   topic: string;
-  price: number;
-  homework?: string;
+  price?: number;
   timeZone?: string;
 }
 
@@ -97,6 +96,7 @@ export const CreateLessonModal: React.FC<CreateLessonModalProps> = ({
   students,
   selectedDate = new Date(),
   selectedHour = 10,
+  teacherTimeZone,
 }) => {
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [topic, setTopic] = useState('');
@@ -108,10 +108,8 @@ export const CreateLessonModal: React.FC<CreateLessonModalProps> = ({
   const [minute, setMinute] = useState(0);
   const [duration, setDuration] = useState(60);
   const [price, setPrice] = useState(1500);
-  const [homework, setHomework] = useState('');
-  const [timeZone, setTimeZone] = useState<string>('Europe/Moscow');
-  const [timezones, setTimezones] = useState<TimeZoneResponseDto[]>([]);
-  const [tzOpen, setTzOpen] = useState(false);
+  const [priceMode, setPriceMode] = useState<'agreed' | 'custom'>('custom');
+  const [priceOpen, setPriceOpen] = useState(false);
   const [tzQuery, setTzQuery] = useState('');
   const [dateOpen, setDateOpen] = useState(false);
   const [timeOpen, setTimeOpen] = useState(false);
@@ -187,25 +185,6 @@ export const CreateLessonModal: React.FC<CreateLessonModalProps> = ({
 
   const durations = [30, 45, 60, 90, 120];
 
-  useEffect(() => {
-    let mounted = true;
-    if (visible) {
-      (async () => {
-        try {
-          const list = await getTimezones(authService.getCurrentToken());
-          if (mounted) {
-            setTimezones(list);
-            const exists = list.some(t => t.value === timeZone);
-            if (!exists && list.length > 0) setTimeZone(list[0].value);
-          }
-        } catch {
-          // ignore
-        }
-      })();
-    }
-    return () => { mounted = false; };
-  }, [visible]);
-
   const handleSave = () => {
     if (!selectedStudent || !topic.trim()) {
       alert('Заполните все обязательные поля');
@@ -220,9 +199,8 @@ export const CreateLessonModal: React.FC<CreateLessonModalProps> = ({
       scheduledAt,
       durationMinutes: duration,
       topic: topic.trim(),
-      price: Number(price) || 0,
-      homework: homework.trim() || undefined,
-      timeZone,
+      price: priceMode === 'custom' ? (Number(price) || undefined) : undefined,
+      timeZone: teacherTimeZone || (Intl.DateTimeFormat().resolvedOptions().timeZone || undefined),
     };
 
     onSave(lessonData);
@@ -237,7 +215,6 @@ export const CreateLessonModal: React.FC<CreateLessonModalProps> = ({
     setMinute(0);
     setDuration(60);
     setPrice(1500);
-    setHomework('');
   };
 
   const handleClose = () => {
@@ -366,6 +343,35 @@ export const CreateLessonModal: React.FC<CreateLessonModalProps> = ({
               </TouchableOpacity>
             )}
 
+            {priceOpen && (
+              <TouchableOpacity activeOpacity={1} style={styles.dateOverlay} onPress={() => setPriceOpen(false)}>
+                <View style={styles.datePopupCard}>
+                  <View style={{ paddingHorizontal: 12, paddingVertical: 10, flexDirection: 'row', gap: 8 }}>
+                    <TouchableOpacity
+                      disabled={!(selectedStudent && typeof selectedStudent.agreedRate === 'number')}
+                      onPress={() => setPriceMode('agreed')}
+                    >
+                      <View style={[styles.durationChip, priceMode === 'agreed' && styles.durationChipActive, { paddingHorizontal: 14, paddingVertical: 8 }]}>
+                        <Text style={[styles.durationText, priceMode === 'agreed' && styles.durationTextActive]}>
+                          Текущая {selectedStudent && typeof selectedStudent.agreedRate === 'number' ? `• ₽${Math.round(selectedStudent.agreedRate).toLocaleString('ru-RU')}` : ''}
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => setPriceMode('custom')}>
+                      <View style={[styles.durationChip, priceMode === 'custom' && styles.durationChipActive, { paddingHorizontal: 14, paddingVertical: 8 }]}>
+                        <Text style={[styles.durationText, priceMode === 'custom' && styles.durationTextActive]}>Своя</Text>
+                      </View>
+                    </TouchableOpacity>
+                  </View>
+                  {priceMode === 'custom' && (
+                    <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}>
+                      <PriceSlider value={price} onChange={setPrice} min={1} max={100000} />
+                    </View>
+                  )}
+                </View>
+              </TouchableOpacity>
+            )}
+
             <ScrollView showsVerticalScrollIndicator={false}>
               {/* Выбор ученика */}
               <View style={styles.section}>
@@ -382,7 +388,16 @@ export const CreateLessonModal: React.FC<CreateLessonModalProps> = ({
                         styles.studentChip,
                         selectedStudent?.id === student.id && styles.studentChipActive,
                       ]}
-                      onPress={() => setSelectedStudent(student)}
+                      onPress={() => { 
+                        setSelectedStudent(student); 
+                        if (typeof student.agreedRate === 'number') { 
+                          const val = Math.max(1, Math.min(100000, Math.round(student.agreedRate)));
+                          setPrice(val);
+                          setPriceMode('agreed');
+                        } else {
+                          setPriceMode('custom');
+                        }
+                      }}
                     >
                       <LinearGradient
                         colors={
@@ -428,58 +443,7 @@ export const CreateLessonModal: React.FC<CreateLessonModalProps> = ({
                     </TouchableOpacity>
                   </View>
                 </View>
-                {/* Часовой пояс */}
-                <View style={[styles.row, { marginTop: 12 }]}> 
-                  <GlassCard style={[styles.inputCard, { flex: 1 }]}> 
-                    <TouchableOpacity activeOpacity={0.85} onPress={() => setTzOpen(v => !v)}>
-                      <View style={styles.tzTriggerRow}>
-                        <View style={styles.tzTriggerLeft}>
-                          <Ionicons name="earth" size={18} color={Colors.textSecondary} />
-                          <Text style={[styles.input, styles.tzTriggerText]}>
-                            {(timezones.find(t => t.value === timeZone)?.label) || timeZone || 'Часовой пояс'}
-                          </Text>
-                        </View>
-                        <Ionicons name={tzOpen ? 'chevron-up' : 'chevron-down'} size={18} color={Colors.textSecondary} />
-                      </View>
-                    </TouchableOpacity>
-                    {tzOpen && (
-                      <View style={styles.tzDropdown}>
-                        <View style={styles.tzSearchCard}>
-                          <Ionicons name="search" size={16} color={Colors.textSecondary} />
-                          <TextInput
-                            style={[styles.input, styles.tzSearchInput]}
-                            placeholder="Поиск часового пояса"
-                            placeholderTextColor={Colors.textSecondary}
-                            value={tzQuery}
-                            onChangeText={setTzQuery}
-                          />
-                        </View>
-                        <ScrollView style={styles.tzList} nestedScrollEnabled showsVerticalScrollIndicator={false}>
-                          {timezones
-                            .filter(tz => tz.label.toLowerCase().includes(tzQuery.toLowerCase()))
-                            .map(tz => {
-                              const selected = tz.value === timeZone;
-                              return (
-                                <TouchableOpacity
-                                  key={tz.value}
-                                  activeOpacity={0.9}
-                                  onPress={() => { setTimeZone(tz.value); setTzOpen(false); setTzQuery(''); }}
-                                >
-                                  <View style={[styles.tzItemRow, selected && styles.tzItemRowActive]}>
-                                    <View style={styles.tzItemLeft}>
-                                      <Ionicons name="time" size={16} color={selected ? Colors.textPrimary : Colors.textSecondary} />
-                                      <Text style={[styles.tzItemText, selected && styles.tzItemTextActive]}>{tz.label}</Text>
-                                    </View>
-                                    {selected && <Ionicons name="checkmark" size={18} color={Colors.textPrimary} />}
-                                  </View>
-                                </TouchableOpacity>
-                              );
-                            })}
-                        </ScrollView>
-                      </View>
-                    )}
-                  </GlassCard>
-                </View>
+                {/* Часовой пояс не отображаем — берется по умолчанию из профиля учителя */}
               </View>
 
               {/* Длительность */}
@@ -508,27 +472,22 @@ export const CreateLessonModal: React.FC<CreateLessonModalProps> = ({
                 </View>
               </View>
 
-              {/* Цена со слайдером */}
+              {/* Цена */}
               <View style={styles.section}>
-                <Text style={styles.label}>Цена (₽)</Text>
-                <PriceSlider value={price} onChange={setPrice} min={1} max={100000} />
+                <View style={styles.timeInlineRow}>
+                  <TouchableOpacity activeOpacity={0.8} onPress={() => setPriceOpen(true)}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Ionicons name="cash" size={16} color={Colors.secondaryGreen} />
+                      <Text style={styles.timeLink}>Цена</Text>
+                      <Text style={styles.timeValue}>
+                        {priceMode === 'agreed' ? 'Текущая • ' : 'Своя • '}₽{price.toLocaleString('ru-RU')}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                </View>
               </View>
 
-              {/* Домашнее задание */}
-              <View style={styles.section}>
-                <Text style={styles.label}>Домашнее задание (опционально)</Text>
-                <GlassCard style={styles.inputCard}>
-                  <TextInput
-                    style={[styles.input, styles.textArea]}
-                    placeholder="Описание домашнего задания..."
-                    placeholderTextColor={Colors.textSecondary}
-                    value={homework}
-                    onChangeText={setHomework}
-                    multiline
-                    numberOfLines={3}
-                  />
-                </GlassCard>
-              </View>
+              {/* Домашнее задание убрано по требованию */}
             </ScrollView>
 
             {/* Кнопки */}

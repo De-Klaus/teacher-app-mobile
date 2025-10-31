@@ -80,6 +80,7 @@ export interface Student {
   grade: number;
   school: string;
   status: 'ACTIVE' | 'INACTIVE';
+  agreedRate?: number;
 }
 
 // Урок

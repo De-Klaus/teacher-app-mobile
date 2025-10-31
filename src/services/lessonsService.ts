@@ -49,4 +49,41 @@ export async function getAllLessons(page = 0, size = 20): Promise<PageResponseDt
   return json as PageResponseDto<LessonDto>;
 }
 
+export interface CreateLessonRequest {
+  studentId: number;
+  teacherId: number;
+  scheduledAt: string; // LocalDateTime string: YYYY-MM-DDTHH:mm:ss
+  durationMinutes: number;
+  price?: number;
+  topic: string;
+  homework?: string | null;
+}
+
+export async function createLesson(body: CreateLessonRequest, bearer?: string): Promise<LessonDto> {
+  const token = bearer || authService.getCurrentToken();
+  const url = `${API_BASE_URL}/lessons`;
+  if (__DEV__) {
+    // eslint-disable-next-line no-console
+    console.log(`[API] POST ${url}`, { ...body });
+  }
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    if (__DEV__) {
+      // eslint-disable-next-line no-console
+      console.log(`[API] POST ${url} -> ${res.status} ${res.statusText}. Body:`, text);
+    }
+    throw new Error(text || `Failed to create lesson: ${res.status}`);
+  }
+  return (await res.json()) as LessonDto;
+}
+
 

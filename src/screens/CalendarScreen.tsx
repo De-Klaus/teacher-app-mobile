@@ -12,7 +12,7 @@ import { CreateLessonModal, LessonFormData } from '../components/CreateLessonMod
 import { getTeacherByUserId, getStudentsByTeacherId, StudentDto } from '../services/teacherService';
 import { authService } from '../services/authService';
 import { Lesson } from '../types';
-import { getAllLessons, LessonDto } from '../services/lessonsService';
+import { getAllLessons, LessonDto, createLesson } from '../services/lessonsService';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -303,10 +303,110 @@ export const CalendarScreen = () => {
   };
 
   // Создать урок
-  const handleCreateLesson = (lessonData: LessonFormData) => {
-    console.log('Создание урока:', lessonData);
-    // Здесь будет API запрос
-    alert('Урок создан! (это мок)');
+  const handleCreateLesson = async (lessonData: LessonFormData) => {
+    try {
+      // Получаем teacherId текущего пользователя
+      const current = await authService.fetchCurrentUserFromToken();
+      if (!current) throw new Error('Не удалось определить пользователя');
+      const teacher = await getTeacherByUserId(current.id, authService.getCurrentToken());
+      if (!teacher?.id) throw new Error('Не найден учитель');
+
+      const scheduled = new Date(lessonData.scheduledAt);
+      const iso = new Date(
+        Date.UTC(
+          scheduled.getFullYear(),
+          scheduled.getMonth(),
+          scheduled.getDate(),
+          scheduled.getHours(),
+          scheduled.getMinutes(),
+          0,
+          0,
+        ),
+      )
+        .toISOString()
+        .slice(0, 19); // YYYY-MM-DDTHH:mm:ss
+
+      const body: any = {
+        studentId: Number(lessonData.studentId),
+        teacherId: Number(teacher.id),
+        scheduledAt: iso,
+        durationMinutes: lessonData.durationMinutes,
+        topic: lessonData.topic,
+        homework: null,
+      };
+      if (typeof lessonData.price === 'number') {
+        body.price = Number(lessonData.price);
+      }
+      await createLesson(body, authService.getCurrentToken());
+
+      // Обновляем список уроков
+      const page = await getAllLessons(0, 200);
+      const mapped: Lesson[] = (page.content || []).map((l: LessonDto) => {
+        const statusName = (l.status?.name || 'SCHEDULED').toUpperCase();
+        const normalizedStatus = statusName === 'CANCELED' ? 'CANCELLED' : (statusName as Lesson['status']);
+        return {
+          id: String(l.id),
+          lessonId: l.id,
+          topic: l.topic,
+          scheduledAt: l.scheduledAt,
+          durationMinutes: l.durationMinutes,
+          status: normalizedStatus,
+          studentName: l.studentName || '',
+          price: typeof l.price === 'number' ? l.price : 0,
+          studentId: '',
+          teacherId: '',
+        } as Lesson;
+      });
+      setLessons(mapped);
+    } catch (e: any) {
+      // Повторная попытка: если сервер упал из-за отсутствия price, попробуем отправить цену
+      try {
+        const current = await authService.fetchCurrentUserFromToken();
+        const teacher = current ? await getTeacherByUserId(current.id, authService.getCurrentToken()) : null;
+        const scheduled = new Date(lessonData.scheduledAt);
+        const iso = new Date(Date.UTC(
+          scheduled.getFullYear(),
+          scheduled.getMonth(),
+          scheduled.getDate(),
+          scheduled.getHours(),
+          scheduled.getMinutes(),
+          0, 0)).toISOString().slice(0,19);
+        const student = students.find(s => String(s.id) === String(lessonData.studentId));
+        const fallbackPrice = (student && (student as any).agreedRate != null)
+          ? Number((student as any).agreedRate)
+          : (typeof (lessonData as any).price === 'number' ? Number((lessonData as any).price) : 0);
+        const bodyRetry: any = {
+          studentId: Number(lessonData.studentId),
+          teacherId: teacher?.id ? Number(teacher.id) : undefined,
+          scheduledAt: iso,
+          durationMinutes: lessonData.durationMinutes,
+          topic: lessonData.topic,
+          homework: null,
+          price: Math.max(1, Math.round(fallbackPrice || 1)),
+        };
+        await createLesson(bodyRetry, authService.getCurrentToken());
+        const page = await getAllLessons(0, 200);
+        const mapped: Lesson[] = (page.content || []).map((l: LessonDto) => {
+          const statusName = (l.status?.name || 'SCHEDULED').toUpperCase();
+          const normalizedStatus = statusName === 'CANCELED' ? 'CANCELLED' : (statusName as Lesson['status']);
+          return {
+            id: String(l.id),
+            lessonId: l.id,
+            topic: l.topic,
+            scheduledAt: l.scheduledAt,
+            durationMinutes: l.durationMinutes,
+            status: normalizedStatus,
+            studentName: l.studentName || '',
+            price: typeof l.price === 'number' ? l.price : 0,
+            studentId: '',
+            teacherId: '',
+          } as Lesson;
+        });
+        setLessons(mapped);
+      } catch (e2: any) {
+        alert(e2?.message || 'Не удалось создать урок');
+      }
+    }
   };
 
   // Действия с уроком
@@ -487,9 +587,11 @@ export const CalendarScreen = () => {
           grade: (s as any).grade || 0,
           school: (s as any).school || '',
           status: ((s as any).status || 'ACTIVE'),
+          agreedRate: (s as any).agreedRate != null ? Number((s as any).agreedRate) : undefined,
         }))}
         selectedDate={selectedDate}
         selectedHour={selectedHour}
+        teacherTimeZone={undefined}
       />
     </View>
   );
