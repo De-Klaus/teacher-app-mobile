@@ -11,6 +11,7 @@ import { Lesson, User } from '../types';
 import { getAllLessons, LessonDto } from '../services/lessonsService';
 import { getTeacherByUserId, getStudentsByTeacherId, TeacherDto } from '../services/teacherService';
 import { authService } from '../services/authService';
+import { scheduleLessonReminders } from '../services/notificationService';
 
 interface HomeScreenProps {
   currentUser: User;
@@ -75,6 +76,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ currentUser }) => {
           } as Lesson;
         });
         if (mounted) setLessons(mapped);
+        // Планируем локальные уведомления за 30 минут до урока
+        scheduleLessonReminders(
+          mapped.map(l => ({ id: l.id, scheduledAt: l.scheduledAt, topic: l.topic, studentName: l.studentName }))
+        );
 
         const t = await getTeacherByUserId(currentUser.id, authService.getCurrentToken());
         if (mounted) setTeacher(t);
