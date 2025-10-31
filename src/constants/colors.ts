@@ -39,10 +39,10 @@ export const Colors = {
 
   // Gradients
   gradients: {
-    primary: ['#6366f1', '#10b981'],
-    background: ['#0f1021', '#1a1c3c', '#0b1026'],
-    glass: ['rgba(255, 255, 255, 0.1)', 'rgba(255, 255, 255, 0.05)'],
-    button: ['#6366f1', '#10b981'],
+    primary: ['#6366f1', '#10b981'] as const,
+    background: ['#0f1021', '#1a1c3c', '#0b1026'] as const,
+    glass: ['rgba(255, 255, 255, 0.1)', 'rgba(255, 255, 255, 0.05)'] as const,
+    button: ['#6366f1', '#10b981'] as const,
   },
 };
 

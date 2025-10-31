@@ -1,12 +1,13 @@
 // 🔐 AUTH SERVICE - Teacher App (Mock)
 
-import { 
-  UserCredentialsDto, 
-  JwtAuthenticationDto, 
-  UserRequestDto, 
+import {
+  UserCredentialsDto,
+  JwtAuthenticationDto,
+  UserRequestDto,
   UserResponseDto,
   RefreshTokenDto,
-  User 
+  User,
+  Role
 } from '../types';
 import { apiGetJson, apiPostJson, ApiError } from '../config/api';
 import { getUserByEmail } from './userService';
@@ -80,8 +81,8 @@ class AuthService {
       password: userData.password,
       firstName: userData.firstName,
       lastName: userData.lastName,
-      role: (userData.roles?.[0] || 'TEACHER') as const,
-      roles: userData.roles || ['TEACHER'],
+      role: ((userData.roles && userData.roles[0]) ? userData.roles[0] : 'TEACHER') as Role,
+      roles: (userData.roles || ['TEACHER']) as Role[],
     };
 
     mockUsers.push(newUser as any);
