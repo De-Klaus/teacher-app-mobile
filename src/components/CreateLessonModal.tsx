@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   View, 
   Text, 
@@ -13,6 +13,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '../constants/colors';
 import { GlassCard } from './GlassCard';
+import { getTimezones, TimeZoneResponseDto } from '../services/dictionaryService';
+import { authService } from '../services/authService';
 import { Student } from '../types';
 
 interface CreateLessonModalProps {
@@ -31,6 +33,7 @@ export interface LessonFormData {
   topic: string;
   price: number;
   homework?: string;
+  timeZone?: string;
 }
 
 export const CreateLessonModal: React.FC<CreateLessonModalProps> = ({
@@ -49,8 +52,30 @@ export const CreateLessonModal: React.FC<CreateLessonModalProps> = ({
   const [duration, setDuration] = useState(60);
   const [price, setPrice] = useState('1500');
   const [homework, setHomework] = useState('');
+  const [timeZone, setTimeZone] = useState<string>('Europe/Moscow');
+  const [timezones, setTimezones] = useState<TimeZoneResponseDto[]>([]);
+  const [tzOpen, setTzOpen] = useState(false);
 
   const durations = [30, 45, 60, 90, 120];
+
+  useEffect(() => {
+    let mounted = true;
+    if (visible) {
+      (async () => {
+        try {
+          const list = await getTimezones(authService.getCurrentToken());
+          if (mounted) {
+            setTimezones(list);
+            const exists = list.some(t => t.value === timeZone);
+            if (!exists && list.length > 0) setTimeZone(list[0].value);
+          }
+        } catch {
+          // ignore
+        }
+      })();
+    }
+    return () => { mounted = false; };
+  }, [visible]);
 
   const handleSave = () => {
     if (!selectedStudent || !topic.trim()) {
@@ -68,6 +93,7 @@ export const CreateLessonModal: React.FC<CreateLessonModalProps> = ({
       topic: topic.trim(),
       price: parseFloat(price) || 0,
       homework: homework.trim() || undefined,
+      timeZone,
     };
 
     onSave(lessonData);
@@ -194,6 +220,28 @@ export const CreateLessonModal: React.FC<CreateLessonModalProps> = ({
                       keyboardType="number-pad"
                       maxLength={2}
                     />
+                  </GlassCard>
+                </View>
+                {/* Часовой пояс */}
+                <View style={[styles.row, { marginTop: 12 }]}>
+                  <GlassCard style={[styles.inputCard, { flex: 1 }]}> 
+                    <TouchableOpacity activeOpacity={0.8} onPress={() => setTzOpen(v => !v)}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Text style={styles.input}>{(timezones.find(t => t.value === timeZone)?.label) || timeZone || 'Часовой пояс'}</Text>
+                        <Ionicons name={tzOpen ? 'chevron-up' : 'chevron-down'} size={18} color={Colors.textSecondary} />
+                      </View>
+                    </TouchableOpacity>
+                    {tzOpen && (
+                      <View style={{ marginTop: 8, borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}>
+                        <ScrollView style={{ maxHeight: 200 }} nestedScrollEnabled showsVerticalScrollIndicator={false}>
+                          {timezones.map(tz => (
+                            <TouchableOpacity key={tz.value} onPress={() => { setTimeZone(tz.value); setTzOpen(false); }}>
+                              <Text style={styles.selectItem}>{tz.label}</Text>
+                            </TouchableOpacity>
+                          ))}
+                        </ScrollView>
+                      </View>
+                    )}
                   </GlassCard>
                 </View>
               </View>

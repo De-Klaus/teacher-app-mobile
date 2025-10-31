@@ -9,9 +9,10 @@ import { GlassCard } from './GlassCard';
 interface StudentCardProps {
   student: Student;
   onPress?: () => void;
+  statusMeta?: { text: string; color: string };
 }
 
-export const StudentCard: React.FC<StudentCardProps> = ({ student, onPress }) => {
+export const StudentCard: React.FC<StudentCardProps> = ({ student, onPress, statusMeta }) => {
   const isActive = student.status === 'ACTIVE';
 
   return (
@@ -72,10 +73,10 @@ export const StudentCard: React.FC<StudentCardProps> = ({ student, onPress }) =>
               )}
             </View>
             
-            {!isActive && (
-              <View style={styles.inactiveBadge}>
-                <Ionicons name="pause-circle" size={12} color={Colors.statusCancelled} />
-                <Text style={styles.inactiveText}>Неактивен</Text>
+            {statusMeta && (
+              <View style={[styles.inactiveBadge, { backgroundColor: (statusMeta.color === 'success' ? Colors.secondaryGreen : statusMeta.color === 'error' ? Colors.statusCancelled : Colors.accentPurple) + '20' }]}>
+                <Ionicons name="ellipse" size={10} color={statusMeta.color === 'success' ? Colors.secondaryGreen : statusMeta.color === 'error' ? Colors.statusCancelled : Colors.accentPurple} />
+                <Text style={[styles.inactiveText, { color: statusMeta.color === 'success' ? Colors.secondaryGreen : statusMeta.color === 'error' ? Colors.statusCancelled : Colors.accentPurple }]}>{statusMeta.text}</Text>
               </View>
             )}
           </View>
