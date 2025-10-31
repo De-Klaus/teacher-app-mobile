@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Alert, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '../constants/colors';
@@ -10,6 +10,8 @@ import { StudentCard } from '../components/StudentCard';
 import { getTeacherByUserId, getStudentsByTeacherId, StudentDto } from '../services/teacherService';
 import { authService } from '../services/authService';
 import { getStudentStatuses, StudentStatusDto } from '../services/dictionaryService';
+import { generateStudentClaimToken } from '../services/studentsService';
+import { REGISTRATION_FRONTEND_URL } from '../config/api';
 
 export const StudentsScreen = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -20,6 +22,10 @@ export const StudentsScreen = () => {
   const [createVisible, setCreateVisible] = useState(false);
   const [teacherId, setTeacherId] = useState<number | null>(null);
   const [statusMap, setStatusMap] = useState<Record<string, { text: string; color: string }>>({});
+  const [claimModalVisible, setClaimModalVisible] = useState(false);
+  const [claimToken, setClaimToken] = useState<string>('');
+  const [claimStudentName, setClaimStudentName] = useState<string>('');
+  const [claimExpiresAt, setClaimExpiresAt] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     let mounted = true;
@@ -88,6 +94,23 @@ export const StudentsScreen = () => {
     { id: 'inactive', label: 'Неактивные', count: stats.inactive },
     { id: 'by_status', label: 'По статусам', count: stats.total },
   ];
+
+  const handleStudentPress = async (s: StudentDto) => {
+    const status = (s as any).status;
+    if (status === 'CREATED_BY_SYSTEM') {
+      try {
+        const claim = await generateStudentClaimToken(Number(s.id), authService.getCurrentToken());
+        setClaimToken(claim.token);
+        setClaimStudentName(`${s.firstName} ${s.lastName}`.trim());
+        setClaimExpiresAt((claim as any).expiresAt);
+        setClaimModalVisible(true);
+      } catch (e: any) {
+        Alert.alert('Ошибка', e?.message || 'Не удалось получить токен');
+      }
+    } else {
+      // TODO: переход в карточку ученика
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -224,7 +247,7 @@ export const StudentsScreen = () => {
                         status: ((student as any).status || 'ACTIVE'),
                       }}
                       statusMeta={statusMap[(student as any).status || '']}
-                      onPress={() => console.log('Open student:', student.id)}
+                      onPress={() => handleStudentPress(student)}
                     />
                   ))}
                 </>
@@ -276,6 +299,7 @@ export const StudentsScreen = () => {
                           status: ((student as any).status || 'ACTIVE'),
                         }}
                         statusMeta={statusMap[(student as any).status || '']}
+                        onPress={() => handleStudentPress(student)}
                       />
                     ))
                   )}
@@ -285,6 +309,66 @@ export const StudentsScreen = () => {
           </ScrollView>
         )}
       </View>
+      {/* Модальное окно ссылки для регистрации */}
+      <Modal
+        visible={claimModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setClaimModalVisible(false)}
+      >
+        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setClaimModalVisible(false)}>
+          <View style={styles.modalCardWrapper}>
+            <GlassCard style={styles.modalCard}>
+              <Text style={styles.modalTitle}>Ссылка для регистрации ученика</Text>
+              {claimStudentName ? (
+                <Text style={styles.modalSubtitle}>{claimStudentName}</Text>
+              ) : null}
+              {claimExpiresAt ? (
+                <Text style={styles.modalHint}>Действует до: {new Date(claimExpiresAt).toLocaleString('ru-RU')}</Text>
+              ) : null}
+
+              <View style={styles.modalSection}>
+                <Text style={styles.sectionTitle}>Токен</Text>
+                <GlassCard style={styles.copyRow}>
+                  <Text style={styles.copyValue} numberOfLines={1}>{claimToken}</Text>
+                  <TouchableOpacity onPress={async () => { try { const m: any = await import('expo-clipboard'); if (m?.setStringAsync) { await m.setStringAsync(claimToken); } else if (m?.default?.setStringAsync) { await m.default.setStringAsync(claimToken); } } catch { } Alert.alert('Скопировано'); }}>
+                    <Ionicons name="copy" size={18} color={Colors.textPrimary} />
+                  </TouchableOpacity>
+                </GlassCard>
+              </View>
+
+              <View style={styles.modalSection}>
+                <Text style={styles.sectionTitle}>Ссылка для регистрации</Text>
+                <GlassCard style={styles.copyRow}>
+                  <Text
+                    style={styles.copyValue}
+                    selectable
+                  >
+                    {claimToken ? `${REGISTRATION_FRONTEND_URL}?token=${claimToken}` : `${REGISTRATION_FRONTEND_URL}`}
+                  </Text>
+                  <TouchableOpacity onPress={async () => { try { const m: any = await import('expo-clipboard'); const text = `${REGISTRATION_FRONTEND_URL}?token=${claimToken}`; if (m?.setStringAsync) { await m.setStringAsync(text); } else if (m?.default?.setStringAsync) { await m.default.setStringAsync(text); } } catch { } Alert.alert('Скопировано'); }}>
+                    <Ionicons name="copy" size={18} color={Colors.textPrimary} />
+                  </TouchableOpacity>
+                </GlassCard>
+              </View>
+
+              <View style={styles.instructions}>
+                <Text style={styles.instrTitle}>Инструкция для ученика:</Text>
+                <Text style={styles.instrItem}>1. Перейдите по ссылке выше</Text>
+                <Text style={styles.instrItem}>2. Заполните форму регистрации</Text>
+                <Text style={styles.instrItem}>3. Создайте пароль для входа</Text>
+              </View>
+
+              <TouchableOpacity style={styles.closeBtn} onPress={() => setClaimModalVisible(false)}>
+                <LinearGradient colors={Colors.gradients.primary} style={styles.closeBtnGradient}>
+                  <Ionicons name="sparkles" size={18} color={Colors.textPrimary} />
+                  <Text style={styles.closeBtnText}>Закрыть</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            </GlassCard>
+          </View>
+        </TouchableOpacity>
+      </Modal>
       <CreateStudentModal
         visible={createVisible}
         onClose={() => setCreateVisible(false)}
@@ -510,6 +594,91 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     lineHeight: 14,
     marginBottom: 8,
+  },
+  // Claim Modal
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16,
+  },
+  modalCardWrapper: {
+    width: '100%',
+    maxWidth: 640,
+  },
+  modalCard: {
+    padding: 16,
+    gap: 12,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '700' as any,
+    color: Colors.textPrimary,
+  },
+  modalSubtitle: {
+    fontSize: 14,
+    color: Colors.textPrimary,
+    opacity: 0.9,
+  },
+  modalHint: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+  },
+  modalSection: {
+    marginTop: 4,
+    gap: 8,
+  },
+  sectionTitle: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+  },
+  copyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  copyValue: {
+    flex: 1,
+    fontSize: 13,
+    color: Colors.textPrimary,
+  },
+  instructions: {
+    marginTop: 8,
+    padding: 12,
+    backgroundColor: 'rgba(255,255,255,0.04)',
+    borderRadius: 12,
+  },
+  instrTitle: {
+    fontSize: 13,
+    fontWeight: '700' as any,
+    color: Colors.textPrimary,
+    marginBottom: 6,
+  },
+  instrItem: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    marginBottom: 4,
+  },
+  closeBtn: {
+    borderRadius: 14,
+    overflow: 'hidden',
+    marginTop: 4,
+  },
+  closeBtnGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+  },
+  closeBtnText: {
+    fontSize: 14,
+    fontWeight: '700' as any,
+    color: Colors.textPrimary,
   },
 });
 

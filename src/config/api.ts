@@ -1,5 +1,7 @@
 // Глобальная точка входа API (единый URL для всего приложения)
 export const API_BASE_URL = 'https://teacherappthisdocker.onrender.com';
+// URL фронтенда регистрации для формирования ссылки с токеном
+export const REGISTRATION_FRONTEND_URL = 'https://teacher-app-frontend-mnsu.onrender.com/register';
 
 // Включить простой лог запросов/ответов (только в dev)
 const DEBUG_API = __DEV__;
