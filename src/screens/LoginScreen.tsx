@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  TextInput, 
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
@@ -24,9 +24,9 @@ interface LoginScreenProps {
   onNavigateToRegister: () => void;
 }
 
-export const LoginScreen: React.FC<LoginScreenProps> = ({ 
+export const LoginScreen: React.FC<LoginScreenProps> = ({
   onLoginSuccess,
-  onNavigateToRegister 
+  onNavigateToRegister
 }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -53,8 +53,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       onLoginSuccess(profile || response.user);
     } catch (error) {
       Alert.alert(
-        'Ошибка входа', 
-        'Неверный email или пароль\n\nПопробуйте:\nemail: teacher@example.com\nпароль: password123'
+        'Ошибка входа',
+        'Неверный email или пароль\n\nПопробуйте:\nemail:ek.vk.teacher@smart.school\nпароль: teacher'
       );
     } finally {
       setIsLoading(false);
@@ -62,14 +62,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   };
 
   const handleQuickLogin = async () => {
-    setEmail('teacher@example.com');
-    setPassword('password123');
-    
+    setEmail('ek.vk.teacher@smart.school');
+    setPassword('teacher');
+
     setIsLoading(true);
     try {
-      const response = await authService.signIn({ 
-        email: 'teacher@example.com', 
-        password: 'password123' 
+      const response = await authService.signIn({
+        email: 'ek.vk.teacher@smart.school',
+        password: 'teacher'
       });
       const profile = await authService.fetchCurrentUserFromToken();
       onLoginSuccess(profile || response.user);
@@ -96,7 +96,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   return (
     <View style={styles.container}>
       <FuturisticBackground />
-      
+
       <KeyboardAvoidingView
         style={styles.keyboardView}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -192,16 +192,16 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               </LinearGradient>
             </TouchableOpacity>
 
-          {/* Google вход (мок) */}
-          <TouchableOpacity
-            style={styles.googleButton}
-            onPress={handleGoogleLogin}
-            disabled={isLoading}
-            activeOpacity={0.85}
-          >
-            <Ionicons name="logo-google" size={16} color={Colors.textPrimary} />
-            <Text style={styles.googleText}>Войти через Google</Text>
-          </TouchableOpacity>
+            {/* Google вход (мок) */}
+            <TouchableOpacity
+              style={styles.googleButton}
+              onPress={handleGoogleLogin}
+              disabled={isLoading}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="logo-google" size={16} color={Colors.textPrimary} />
+              <Text style={styles.googleText}>Войти через Google</Text>
+            </TouchableOpacity>
 
             {/* Быстрый вход (для демо) */}
             <TouchableOpacity
@@ -214,7 +214,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             </TouchableOpacity>
           </GlassCard>
 
-        {/* Регистрация */}
+          {/* Регистрация */}
           <View style={styles.registerSection}>
             <Text style={styles.registerQuestion}>Нет аккаунта?</Text>
             <TouchableOpacity onPress={onNavigateToRegister}>
@@ -227,8 +227,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             <Ionicons name="information-circle" size={16} color={Colors.textSecondary} />
             <Text style={styles.hintText}>
               Тестовый аккаунт:{'\n'}
-              Email: teacher@example.com{'\n'}
-              Пароль: password123
+              Email: ek.vk.teacher@smart.school{'\n'}
+              Пароль: teacher
             </Text>
           </View>
         </ScrollView>

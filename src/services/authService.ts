@@ -16,8 +16,8 @@ const mockUsers = [
   {
     id: 'user-uuid-1',
     userId: 1,
-    email: 'teacher@example.com',
-    password: 'password123',
+    email: 'ek.vk.teacher@smart.school',
+    password: 'teacher',
     firstName: 'Александр',
     lastName: 'Иванов',
     role: 'TEACHER' as const,
