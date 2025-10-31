@@ -55,6 +55,7 @@ export const CreateLessonModal: React.FC<CreateLessonModalProps> = ({
   const [timeZone, setTimeZone] = useState<string>('Europe/Moscow');
   const [timezones, setTimezones] = useState<TimeZoneResponseDto[]>([]);
   const [tzOpen, setTzOpen] = useState(false);
+  const [tzQuery, setTzQuery] = useState('');
 
   const durations = [30, 45, 60, 90, 120];
 
@@ -143,7 +144,7 @@ export const CreateLessonModal: React.FC<CreateLessonModalProps> = ({
                   showsHorizontalScrollIndicator={false}
                   style={styles.studentsScroll}
                 >
-                  {students.filter(s => s.status === 'ACTIVE').map(student => (
+                  {students.filter(s => s.status === 'ACTIVE' || s.status === 'CREATED_BY_SYSTEM').map(student => (
                     <TouchableOpacity
                       key={student.id}
                       style={[
@@ -223,22 +224,52 @@ export const CreateLessonModal: React.FC<CreateLessonModalProps> = ({
                   </GlassCard>
                 </View>
                 {/* Часовой пояс */}
-                <View style={[styles.row, { marginTop: 12 }]}>
+                <View style={[styles.row, { marginTop: 12 }]}> 
                   <GlassCard style={[styles.inputCard, { flex: 1 }]}> 
-                    <TouchableOpacity activeOpacity={0.8} onPress={() => setTzOpen(v => !v)}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <Text style={styles.input}>{(timezones.find(t => t.value === timeZone)?.label) || timeZone || 'Часовой пояс'}</Text>
+                    <TouchableOpacity activeOpacity={0.85} onPress={() => setTzOpen(v => !v)}>
+                      <View style={styles.tzTriggerRow}>
+                        <View style={styles.tzTriggerLeft}>
+                          <Ionicons name="earth" size={18} color={Colors.textSecondary} />
+                          <Text style={[styles.input, styles.tzTriggerText]}>
+                            {(timezones.find(t => t.value === timeZone)?.label) || timeZone || 'Часовой пояс'}
+                          </Text>
+                        </View>
                         <Ionicons name={tzOpen ? 'chevron-up' : 'chevron-down'} size={18} color={Colors.textSecondary} />
                       </View>
                     </TouchableOpacity>
                     {tzOpen && (
-                      <View style={{ marginTop: 8, borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}>
-                        <ScrollView style={{ maxHeight: 200 }} nestedScrollEnabled showsVerticalScrollIndicator={false}>
-                          {timezones.map(tz => (
-                            <TouchableOpacity key={tz.value} onPress={() => { setTimeZone(tz.value); setTzOpen(false); }}>
-                              <Text style={styles.selectItem}>{tz.label}</Text>
-                            </TouchableOpacity>
-                          ))}
+                      <View style={styles.tzDropdown}>
+                        <View style={styles.tzSearchCard}>
+                          <Ionicons name="search" size={16} color={Colors.textSecondary} />
+                          <TextInput
+                            style={[styles.input, styles.tzSearchInput]}
+                            placeholder="Поиск часового пояса"
+                            placeholderTextColor={Colors.textSecondary}
+                            value={tzQuery}
+                            onChangeText={setTzQuery}
+                          />
+                        </View>
+                        <ScrollView style={styles.tzList} nestedScrollEnabled showsVerticalScrollIndicator={false}>
+                          {timezones
+                            .filter(tz => tz.label.toLowerCase().includes(tzQuery.toLowerCase()))
+                            .map(tz => {
+                              const selected = tz.value === timeZone;
+                              return (
+                                <TouchableOpacity
+                                  key={tz.value}
+                                  activeOpacity={0.9}
+                                  onPress={() => { setTimeZone(tz.value); setTzOpen(false); setTzQuery(''); }}
+                                >
+                                  <View style={[styles.tzItemRow, selected && styles.tzItemRowActive]}>
+                                    <View style={styles.tzItemLeft}>
+                                      <Ionicons name="time" size={16} color={selected ? Colors.textPrimary : Colors.textSecondary} />
+                                      <Text style={[styles.tzItemText, selected && styles.tzItemTextActive]}>{tz.label}</Text>
+                                    </View>
+                                    {selected && <Ionicons name="checkmark" size={18} color={Colors.textPrimary} />}
+                                  </View>
+                                </TouchableOpacity>
+                              );
+                            })}
                         </ScrollView>
                       </View>
                     )}
@@ -399,6 +430,68 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+  },
+  tzTriggerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 2,
+  },
+  tzTriggerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  tzTriggerText: {
+    flex: 1,
+  },
+  tzDropdown: {
+    marginTop: 8,
+    borderRadius: 14,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: 'rgba(255,255,255,0.03)',
+  },
+  tzSearchCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.06)',
+  },
+  tzSearchInput: {
+    flex: 1,
+  },
+  tzList: {
+    maxHeight: 240,
+  },
+  tzItemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+  },
+  tzItemRowActive: {
+    backgroundColor: 'rgba(99, 102, 241, 0.18)',
+  },
+  tzItemLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+  },
+  tzItemText: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+    flexShrink: 1,
+  },
+  tzItemTextActive: {
+    color: Colors.textPrimary,
+    fontWeight: '700' as any,
   },
   input: {
     fontSize: 16,
